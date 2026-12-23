@@ -1,5 +1,7 @@
+import { decibelsToGain } from "@/audio/decibels";
 import { connectLimiter } from "@/audio/limiter";
 import { Reverb } from "@/audio/reverb";
+import { Saturator } from "@/audio/saturator";
 import type { EffectSettings } from "@/core/effect-settings";
 import { isTrebleOpen } from "@/core/tone-curve";
 
@@ -13,6 +15,7 @@ export class EffectEngine {
   readonly #processed: GainNode;
   readonly #headroom: GainNode;
   readonly #bass: BiquadFilterNode;
+  readonly #saturator: Saturator;
   readonly #treble: BiquadFilterNode;
   readonly #dry: GainNode;
   readonly #wet: GainNode;
@@ -31,6 +34,7 @@ export class EffectEngine {
       frequency: levels.bassFrequencyHz,
       gain: levels.bassGainDb,
     });
+    this.#saturator = new Saturator(context, settings.saturation);
     this.#treble = new BiquadFilterNode(context, {
       type: "lowpass",
       frequency: levels.trebleCutoffHz,
@@ -42,7 +46,8 @@ export class EffectEngine {
     this.#outputGain = new GainNode(context, { gain: levels.output });
 
     this.input.connect(this.#original).connect(context.destination);
-    this.input.connect(this.#headroom).connect(this.#bass).connect(this.#treble);
+    this.input.connect(this.#headroom).connect(this.#bass).connect(this.#saturator.input);
+    this.#saturator.output.connect(this.#treble);
     this.#treble.connect(this.#dry).connect(this.#outputGain);
     this.#treble.connect(this.#reverb.input);
     this.#reverb.output.connect(this.#wet).connect(this.#outputGain);
@@ -58,7 +63,12 @@ export class EffectEngine {
     this.#ramp(this.#dry.gain, levels.dry);
     this.#ramp(this.#wet.gain, levels.wet);
     this.#ramp(this.#outputGain.gain, levels.output);
+    this.#saturator.update(settings.saturation);
     this.#reverb.update(settings.reverb);
+  }
+
+  setSourceVolume(volume: number): void {
+    this.#saturator.setSourceVolume(volume);
   }
 
   setEnabled(enabled: boolean): void {
@@ -82,8 +92,4 @@ function calculateLevels(context: BaseAudioContext, settings: EffectSettings) {
     wet: reverb.mix,
     output: decibelsToGain(outputGainDb),
   };
-}
-
-function decibelsToGain(decibels: number): number {
-  return 10 ** (decibels / 20);
 }

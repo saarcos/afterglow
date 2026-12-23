@@ -33,6 +33,14 @@ export const BUILT_IN_PRESETS = {
       outputGainDb: 5,
     },
   },
+  saturated: {
+    name: "Saturated",
+    settings: {
+      ...NEUTRAL_SETTINGS,
+      bass: { gainDb: 15, frequencyHz: 150 },
+      saturation: 0.7,
+    },
+  },
   loFi: {
     name: "Lo-fi",
     settings: {

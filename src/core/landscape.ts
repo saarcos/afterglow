@@ -22,6 +22,7 @@ const RIDGE_SEGMENTS = 80;
 const RIDGE_BASE_Y = 88;
 const RIDGE_UNITS_PER_DB = 1.1;
 const DEEPEST_VISIBLE_CUT_DB = -14;
+const JAG_HEIGHT_AT_FULL_SATURATION = 5;
 const LOWEST_AUDIBLE_HZ = 20;
 const AUDIBLE_RANGE_RATIO = 1000;
 
@@ -36,15 +37,22 @@ const ECHO_SPACING = 10;
 const ECHO_SPACING_PER_TAIL_SECOND = 5;
 const ECHO_SHIFT_PER_PRE_DELAY_SECOND = 160;
 
-export function calculateRidge(getGainDb: (frequencyHz: number) => number): readonly Point[] {
+export function calculateRidge(
+  getGainDb: (frequencyHz: number) => number,
+  saturation: number,
+): readonly Point[] {
   return Array.from({ length: RIDGE_SEGMENTS + 1 }, (_, index) => {
     const progress = index / RIDGE_SEGMENTS;
     const gainDb = getGainDb(LOWEST_AUDIBLE_HZ * AUDIBLE_RANGE_RATIO ** progress);
     const undulation = Math.sin(progress * 9) * 2.5;
+    const jag = index % 2 === 0 ? 0 : saturation * JAG_HEIGHT_AT_FULL_SATURATION;
     return {
       x: progress * LANDSCAPE_WIDTH,
       y:
-        RIDGE_BASE_Y + undulation - Math.max(DEEPEST_VISIBLE_CUT_DB, gainDb) * RIDGE_UNITS_PER_DB,
+        RIDGE_BASE_Y +
+        undulation -
+        jag -
+        Math.max(DEEPEST_VISIBLE_CUT_DB, gainDb) * RIDGE_UNITS_PER_DB,
     };
   });
 }
@@ -56,7 +64,10 @@ export function calculateLandscape(settings: EffectSettings): Landscape {
     calculateEcho(reverb, index + 1, y),
   );
   return {
-    ridge: calculateRidge((frequencyHz) => calculateToneGainDb(settings, frequencyHz)),
+    ridge: calculateRidge(
+      (frequencyHz) => calculateToneGainDb(settings, frequencyHz),
+      settings.saturation,
+    ),
     suns: [...echoes.reverse(), { x: SUN_X, y, radius: SUN_RADIUS, opacity: 1 }],
   };
 }

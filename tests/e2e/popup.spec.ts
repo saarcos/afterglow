@@ -13,15 +13,16 @@ import {
 } from "./extension-fixture";
 
 const SLIDERS = [
-  ["Speed", "playbackRate"],
-  ["Bass", "gainDb"],
-  ["Below", "frequencyHz"],
-  ["Treble", "cutoffHz"],
-  ["Volume", "outputGainDb"],
-  ["Reverb", "mix"],
-  ["Tail", "tailSeconds"],
-  ["Pre-delay", "preDelaySeconds"],
-  ["Brightness", "brightnessHz"],
+  ["Speed", "playbackRate", "ArrowLeft"],
+  ["Bass", "gainDb", "ArrowLeft"],
+  ["Below", "frequencyHz", "ArrowLeft"],
+  ["Saturation", "saturation", "ArrowRight"],
+  ["Treble", "cutoffHz", "ArrowLeft"],
+  ["Volume", "outputGainDb", "ArrowLeft"],
+  ["Reverb", "mix", "ArrowLeft"],
+  ["Tail", "tailSeconds", "ArrowLeft"],
+  ["Pre-delay", "preDelaySeconds", "ArrowLeft"],
+  ["Brightness", "brightnessHz", "ArrowLeft"],
 ] as const;
 
 async function openPopupOver(chrome: BrowserContext, player: Page): Promise<Page> {
@@ -87,7 +88,7 @@ test("applies every preset while the video plays", async ({ chrome, player, page
   expect(pageErrors).toEqual([]);
 });
 
-for (const [name, field] of SLIDERS) {
+for (const [name, field, key] of SLIDERS) {
   test(`saves the control ${name} as it moves`, async ({ chrome, player }) => {
     const popup = await openPopupOver(chrome, player);
     await popup.getByRole("button", { name: "Slowed + reverb" }).click();
@@ -97,7 +98,7 @@ for (const [name, field] of SLIDERS) {
       new RegExp(`"${field}":([^,}]+)`).exec(await readSavedSettings(popup))?.[1];
     const savedBefore = await saved();
 
-    await slider.press("ArrowLeft");
+    await slider.press(key);
     await expect(slider).not.toHaveAttribute("aria-valuetext", textBefore ?? "");
     await expect.poll(saved).not.toBe(savedBefore);
     await expect(popup.locator("[aria-pressed=true]")).toHaveCount(0);
@@ -159,7 +160,7 @@ test("changes the speed and the pitch of the playing video", async ({ chrome, pl
   for (let step = 0; step < 10; step += 1) {
     await getSlider(popup, "Speed").press("ArrowRight");
   }
-  await popup.getByRole("checkbox", { name: "Keep original pitch" }).check();
+  await popup.getByRole("checkbox", { name: "Keep pitch" }).check();
   await expect.poll(() => speed(player)).toEqual({ rate: 1.35, keepsPitch: true });
 });
 

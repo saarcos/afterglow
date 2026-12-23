@@ -114,6 +114,7 @@ test("follows a replaced video element", async ({ player, pageErrors }) => {
 
 test("starts off with the last settings after a reload", async ({ player }) => {
   await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: on");
   await player.keyboard.press("Alt+KeyS");
   await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
 
@@ -367,6 +368,6 @@ test("keeps the speed chosen on YouTube when another setting changes", async ({
 
   const popup = await openPopup(chrome);
   await expectPopupStatus(popup, player, "The effect is on.");
-  await popup.getByRole("checkbox", { name: "Keep original pitch" }).check();
+  await popup.getByRole("checkbox", { name: "Keep pitch" }).check();
   await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: true });
 });

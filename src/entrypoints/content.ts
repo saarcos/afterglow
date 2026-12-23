@@ -93,6 +93,9 @@ function connectEffect(settings: EffectSettings, savedPresets: readonly Preset[]
   onPlayerVideoEvent("ratechange", (video) => {
     effect.handleRateChange(video);
   });
+  onPlayerVideoEvent("volumechange", (video) => {
+    effect.handleVolumeChange(video);
+  });
   onPlayerStateChange((video) => {
     effect.handleStateChange(video);
   });

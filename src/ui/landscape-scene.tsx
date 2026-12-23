@@ -9,7 +9,7 @@ import {
 const LAND_BOTTOM = 141;
 const VIEW_BOX = `0 -9 ${LANDSCAPE_WIDTH} 149.4`;
 const FAR_HILLS = `M0 80C50 66 92 76 140 72S236 56 ${LANDSCAPE_WIDTH} 74V${LAND_BOTTOM}H0Z`;
-const FLAT_RIDGE = calculateRidge(() => 0);
+const FLAT_RIDGE = calculateRidge(() => 0, 0);
 const MOON_CRATERS = [
   { x: 141, y: 42, radius: 4.6 },
   { x: 154, y: 52, radius: 6 },

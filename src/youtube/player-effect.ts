@@ -102,6 +102,10 @@ export class PlayerEffect {
     this.#apply(video);
   }
 
+  handleVolumeChange(video: HTMLVideoElement): void {
+    if (this.#applied) this.#audio?.engine.setSourceVolume(video.volume);
+  }
+
   #start(video: HTMLVideoElement): void {
     if (!this.#applied) {
       this.#applied = true;
@@ -127,6 +131,7 @@ export class PlayerEffect {
     const state = readPlayerState(video);
     this.#isAd = state.isAd;
     if (this.#applied) {
+      this.#audio?.engine.setSourceVolume(video.volume);
       this.#audio?.engine.setEnabled(!state.isAd);
       setSpeed(video, this.#rateFor(state), state.isAd || this.#settings.keepPitch);
     } else if (this.#originalRatePending && !state.isAd) {

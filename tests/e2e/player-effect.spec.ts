@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import type { EffectSettings } from "@/core/effect-settings";
 import { NEUTRAL_SETTINGS } from "@/core/effect-settings";
+import { BUILT_IN_PRESETS } from "@/core/presets";
 import type { PlayerEffect } from "@/youtube/player-effect";
 import { createToneWav, PLAYER_PAGE } from "./extension-fixture";
 
@@ -22,7 +23,7 @@ function outputPeak(page: Page): Promise<number> {
   });
 }
 
-test("sends ads through the original path", async ({ page }) => {
+async function startEffect(page: Page, startSettings: EffectSettings): Promise<void> {
   const bundle = await build({
     entryPoints: ["src/youtube/player-effect.ts"],
     bundle: true,
@@ -59,7 +60,11 @@ test("sends ads through the original path", async ({ page }) => {
     if (!video) return;
     player.effect = new player.Afterglow.PlayerEffect(settings);
     await player.effect.setEnabled(true, video);
-  }, QUIET);
+  }, startSettings);
+}
+
+test("sends ads through the original path", async ({ page }) => {
+  await startEffect(page, QUIET);
 
   const setAd = (isAd: boolean) =>
     page.evaluate((showing) => {
@@ -75,4 +80,21 @@ test("sends ads through the original path", async ({ page }) => {
   await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.2);
   await setAd(false);
   await expect.poll(() => outputPeak(page)).toBeLessThan(0.03);
+});
+
+test("follows the volume of the player while saturated", async ({ page }) => {
+  await startEffect(page, BUILT_IN_PRESETS.saturated.settings);
+  const setVolume = (volume: number) =>
+    page.evaluate((level) => {
+      const video = document.querySelector("video");
+      if (!video) return;
+      video.volume = level;
+      (globalThis as unknown as BundledPlayer).effect.handleVolumeChange(video);
+    }, volume);
+
+  await expect.poll(() => outputPeak(page)).toBeCloseTo(0.48, 1);
+  await setVolume(0.2);
+  await expect.poll(() => outputPeak(page)).toBeCloseTo(0.1, 2);
+  await setVolume(1);
+  await expect.poll(() => outputPeak(page)).toBeGreaterThan(0.4);
 });

@@ -27,6 +27,7 @@ The project has two stages:
 - **Reverb**, adjustable: mix amount, tail length, pre-delay and brightness.
 - **Bass boost**, adjustable: gain and cutoff frequency.
 - **Treble filter** (low-pass), adjustable, for lo-fi effects.
+- **Saturation**, adjustable and off by default: breaks up the sound on purpose, as a joke effect.
 - **Output volume**, adjustable.
 - **Limiter**, always on, to avoid distortion when effects add volume.
 
@@ -34,7 +35,7 @@ The project has two stages:
 
 - **Popup** with all the controls, which change the sound live.
 - **Turn the effect on/off** to compare with the original, from the popup and with a keyboard shortcut.
-- **Built-in presets:** Original, Slowed + reverb, Nightcore, Daycore, Bass boosted, Lo-fi.
+- **Built-in presets:** Original, Slowed + reverb, Nightcore, Daycore, Bass boosted, Saturated, Lo-fi.
 - **Custom presets:** save the current settings with a name, apply, rename and delete. Built-in ones cannot be modified.
 - **Persistence:** the last settings and the presets are kept when closing the popup, reloading the page or restarting Chrome.
 
@@ -122,5 +123,5 @@ Continue only if:
 - [ ] Turning the effect on/off is immediate and click-free, from the popup and with the shortcut.
 - [ ] It works when navigating between videos from recommendations, playlists and search.
 - [ ] The popup clearly shows when it is not on a YouTube page or when the audio needs to be activated.
-- [ ] Extreme settings (bass and reverb at maximum) do not distort.
+- [ ] Extreme settings (bass and reverb at maximum) do not distort, unless saturation is on.
 - [ ] Typecheck and unit tests are green; no extension errors in the console.

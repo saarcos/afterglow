@@ -222,8 +222,8 @@ button {
 }
 
 .built-in-presets {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -252,6 +252,10 @@ button {
   box-shadow: 0 2px 3px #0e0f10;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.built-in-presets .preset {
+  flex: auto;
 }
 
 .custom-presets .preset {
@@ -340,10 +344,6 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px 18px;
-}
-
-.controls > .parameter {
-  grid-column: 1 / -1;
 }
 
 .controls > [role="group"] {
