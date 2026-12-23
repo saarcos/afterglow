@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { build } from "esbuild";
 import type { EffectEngine } from "@/audio/effect-engine";
-import { SLOWED_REVERB, type EffectSettings } from "@/core/effect-settings";
+import type { EffectSettings } from "@/core/effect-settings";
+import { BUILT_IN_PRESETS } from "@/core/presets";
 
 interface RenderOptions {
   settings: EffectSettings;
@@ -22,6 +23,8 @@ interface BundledEngine {
     EffectEngine: new (context: BaseAudioContext, settings: EffectSettings) => EffectEngine;
   };
 }
+
+const SLOWED_REVERB = BUILT_IN_PRESETS.slowedReverb.settings;
 
 const EXTREME: EffectSettings = {
   ...SLOWED_REVERB,

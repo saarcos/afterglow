@@ -1,18 +1,78 @@
 export interface EffectSettings {
-  playbackRate: number;
-  keepPitch: boolean;
-  bass: { gainDb: number; frequencyHz: number };
+  readonly playbackRate: number;
+  readonly keepPitch: boolean;
+  readonly bass: { readonly gainDb: number; readonly frequencyHz: number };
+  readonly reverb: {
+    readonly mix: number;
+    readonly tailSeconds: number;
+    readonly preDelaySeconds: number;
+    readonly brightnessHz: number;
+  };
+  readonly treble: { readonly cutoffHz: number };
+  readonly outputGainDb: number;
+}
+
+export interface NumericParameter {
+  readonly unit: "x" | "dB" | "Hz" | "s" | "ratio";
+  readonly min: number;
+  readonly max: number;
+  readonly neutral: number;
+}
+
+type NumericParameters<Settings> = {
+  readonly [Key in keyof Settings as Settings[Key] extends boolean
+    ? never
+    : Key]: Settings[Key] extends number ? NumericParameter : NumericParameters<Settings[Key]>;
+};
+
+export const EFFECT_PARAMETERS: NumericParameters<EffectSettings> = {
+  playbackRate: { unit: "x", min: 0.5, max: 1.5, neutral: 1 },
+  bass: {
+    gainDb: { unit: "dB", min: 0, max: 18, neutral: 0 },
+    frequencyHz: { unit: "Hz", min: 60, max: 200, neutral: 110 },
+  },
   reverb: {
-    mix: number;
-    tailSeconds: number;
-    preDelaySeconds: number;
-    brightnessHz: number;
+    mix: { unit: "ratio", min: 0, max: 1, neutral: 0 },
+    tailSeconds: { unit: "s", min: 0.5, max: 6, neutral: 2.8 },
+    preDelaySeconds: { unit: "s", min: 0, max: 0.1, neutral: 0.025 },
+    brightnessHz: { unit: "Hz", min: 1000, max: 12_000, neutral: 5000 },
+  },
+  treble: { cutoffHz: { unit: "Hz", min: 500, max: 20_000, neutral: 20_000 } },
+  outputGainDb: { unit: "dB", min: -24, max: 6, neutral: 0 },
+};
+
+export const NEUTRAL_SETTINGS: EffectSettings = normalizeSettings(undefined);
+
+export function normalizeSettings(saved: unknown): EffectSettings {
+  const settings = toRecord(saved);
+  const bass = toRecord(settings["bass"]);
+  const reverb = toRecord(settings["reverb"]);
+  const treble = toRecord(settings["treble"]);
+  const parameters = EFFECT_PARAMETERS;
+
+  return {
+    playbackRate: toNumber(settings["playbackRate"], parameters.playbackRate),
+    keepPitch: settings["keepPitch"] === true,
+    bass: {
+      gainDb: toNumber(bass["gainDb"], parameters.bass.gainDb),
+      frequencyHz: toNumber(bass["frequencyHz"], parameters.bass.frequencyHz),
+    },
+    reverb: {
+      mix: toNumber(reverb["mix"], parameters.reverb.mix),
+      tailSeconds: toNumber(reverb["tailSeconds"], parameters.reverb.tailSeconds),
+      preDelaySeconds: toNumber(reverb["preDelaySeconds"], parameters.reverb.preDelaySeconds),
+      brightnessHz: toNumber(reverb["brightnessHz"], parameters.reverb.brightnessHz),
+    },
+    treble: { cutoffHz: toNumber(treble["cutoffHz"], parameters.treble.cutoffHz) },
+    outputGainDb: toNumber(settings["outputGainDb"], parameters.outputGainDb),
   };
 }
 
-export const SLOWED_REVERB: EffectSettings = {
-  playbackRate: 0.85,
-  keepPitch: false,
-  bass: { gainDb: 6, frequencyHz: 110 },
-  reverb: { mix: 0.35, tailSeconds: 2.8, preDelaySeconds: 0.025, brightnessHz: 5000 },
-};
+function toRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? { ...value } : {};
+}
+
+function toNumber(value: unknown, { min, max, neutral }: NumericParameter): number {
+  if (typeof value !== "number" || Number.isNaN(value)) return neutral;
+  return Math.min(max, Math.max(min, value));
+}

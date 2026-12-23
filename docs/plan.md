@@ -7,8 +7,8 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | **Phase 1: preliminary version** | | | **Approved on 2026-12-23** |
 | T-01 | One fixed effect toggled with `Alt+A` | | Done |
 | **Phase 2: full engine** | | | |
-| T-02 | Parameters, ranges and the six presets | T-01 | Next |
-| T-03 | All effects, adjustable live | T-02 | Pending |
+| T-02 | Parameters, ranges and the six presets | T-01 | Done |
+| T-03 | All effects, adjustable live | T-02 | Next |
 | T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Pending |
 | **Phase 3: working popup** | | | |
 | T-05 | Saved settings and communication with the page | T-03 | Pending |
@@ -27,7 +27,7 @@ T-04 and T-05 can run in parallel. The rest go in order.
 
 ## Phase 1: preliminary version
 
-**T-01. Foundation and proof of concept.** A single effect with fixed values in `src/core/effect-settings.ts`.
+**T-01. Foundation and proof of concept.** A single effect with fixed values.
 
 ### Listening test
 
@@ -57,6 +57,7 @@ Repeated after every ticket that changes the sound, with familiar songs and head
 - **Achieves:** an engine that accepts new settings while the music plays.
 - **Includes:** treble filter, output volume and updates to every parameter.
 - **Keep in mind:** the reverb's length and brightness cannot be moved like a volume. Another tail has to be built and crossfaded with the previous one, without doing it on every step of the slider.
+- **Also:** with every parameter neutral, the limiter still changes the volume: +3.4 dB at normal levels and -1.3 dB on a 0.9 peak tone. The Original preset must sound like the untouched video.
 - **Done when:** tests measure that no parameter clicks when it changes, and that combined extremes do not distort.
 
 ### T-04. YouTube cases
