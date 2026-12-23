@@ -7,11 +7,15 @@ The Web Audio API works like a chain of guitar pedals. Sound comes in on one sid
 ```
                  ┌──────────────── original ───────────────────────────┐
 video ─► input ──┤                                                     ├─► speakers
-                 └► headroom ─► bass ─┬─► direct ─────────┬─► limiter ─┘
-                                      └► delay ► reverb ──┘
+                 └► headroom ► bass ► treble ─┐                        │
+                    ┌─────────────────────────┘                        │
+                    ├─► direct ─────────┬─► output volume ─► limiter ──┘
+                    └─► delay ► reverb ─┘
 ```
 
 Both paths are always connected. Turning the effect on lowers the volume of the original path and raises the processed one. See `src/audio/effect-engine.ts`.
+
+The settings can change while the music plays: `EffectEngine.update` receives the new ones and moves each node to its new value.
 
 ## The concepts
 
@@ -30,15 +34,24 @@ Both paths are always connected. Turning the effect on lowers the volume of the 
 - *Brightness*: how much treble the echo has. Less sounds warmer.
 - *Mix*: how much echo you hear compared to the direct sound. Now 35%.
 
-**Limiter.** If the sum of the effects goes past 1, the sound is cut off and breaks up. The limiter lowers the volume at the peaks. The *headroom* at the start lowers the signal a little so the limiter has less to do.
+**Limiter.** If the sum of the effects goes past 1, the sound is cut off and breaks up. The limiter lowers the volume at the peaks. The *headroom* at the start lowers the signal a little so the limiter has less to do. The output volume comes before the limiter, so raising it cannot distort.
 
-**Treble filter.** A *low-pass* filter keeps what is below a frequency and fades out what is above it. With the cutoff low, the song sounds like an old tape or music from the next room. At 20,000 Hz it is open: almost nobody hears beyond that. It is already a setting, and it will be heard from T-03.
+Chrome's limiter has two surprises, both solved in `src/audio/limiter.ts`:
+
+- It raises the volume on its own, even when it has nothing to limit. We subtract that same amount afterwards.
+- It reacts a little late, so the start of a very loud sound slips past. A second limiter in a row catches what the first one lets through.
+
+It only acts in the last half decibel before the maximum, so the Original preset sounds like the untouched video.
+
+**Treble filter.** A *low-pass* filter keeps what is below a frequency and fades out what is above it. With the cutoff low, the song sounds like an old tape or music from the next room. At 20,000 Hz it is open: almost nobody hears beyond that.
 
 **Neutral value.** The value at which a parameter leaves the song alone: 1x speed, 0 dB of bass, 0% reverb mix. A saved setting that lacks a parameter gets its neutral value, so adding parameters later does not change how old presets sound. Some parameters only matter when another one is active, such as the reverb tail, and there the neutral value is just a sensible starting point. See `src/core/effect-settings.ts`.
 
 **Preset.** A name for a complete set of values. It adds no effect of its own: it only moves all the controls at once. See `src/core/presets.ts`.
 
 **Ramps.** A sudden jump in volume is heard as a click. That is why every change is spread over a few hundredths of a second.
+
+**Changing the reverb live.** A volume can move little by little, but the reverb's tail is a finished recording and cannot be stretched while it plays. When its length, pre-delay or brightness changes, another reverb is built and *crossfaded*: one fades out while the other fades in. While that happens, only the latest requested value is remembered, so dragging a slider does not build a reverb for every step. The mix is just a volume, so it uses a normal ramp. See `src/audio/reverb.ts`.
 
 ## Chrome's rules
 
@@ -47,7 +60,7 @@ Both paths are always connected. Turning the effect on lowers the volume of the 
 
 ## Experiment
 
-Change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`, build, reload the extension and the page, and compare:
+Press `Alt+S` on a video to go through the presets while it plays. To hear a single parameter, change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`, build, reload the extension and the page, and compare:
 
 | Try | What you will notice |
 |---|---|
@@ -56,3 +69,4 @@ Change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`
 | `mix` at 0.1 and then 0.7 | From a small room to sounding far away |
 | `tailSeconds` at 0.8 and then 6 | From a bedroom to a cathedral |
 | `gainDb` at 0 and then 12 | No bass boost, and too much of it |
+| `treble: { cutoffHz: 1000 }` added to the preset | Music from the next room |

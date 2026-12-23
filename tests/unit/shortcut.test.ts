@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isToggleShortcut } from "@/youtube/toggle-shortcut";
+import { isShortcut } from "@/youtube/shortcut";
 
 const ALT_A = {
   code: "KeyA",
@@ -10,9 +10,9 @@ const ALT_A = {
   repeat: false,
 };
 
-describe("isToggleShortcut", () => {
+describe("isShortcut", () => {
   it("accepts Alt+A", () => {
-    expect(isToggleShortcut(ALT_A)).toBe(true);
+    expect(isShortcut(ALT_A, "KeyA")).toBe(true);
   });
 
   it.each([
@@ -23,6 +23,6 @@ describe("isToggleShortcut", () => {
     { repeat: true },
     { code: "KeyB" },
   ])("rejects %o", (change) => {
-    expect(isToggleShortcut({ ...ALT_A, ...change })).toBe(false);
+    expect(isShortcut({ ...ALT_A, ...change }, "KeyA")).toBe(false);
   });
 });

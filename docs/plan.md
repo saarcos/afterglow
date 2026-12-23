@@ -8,10 +8,10 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-01 | One fixed effect toggled with `Alt+A` | | Done |
 | **Phase 2: full engine** | | | |
 | T-02 | Parameters, ranges and the six presets | T-01 | Done |
-| T-03 | All effects, adjustable live | T-02 | Next |
-| T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Pending |
+| T-03 | All effects, adjustable live | T-02 | Done |
+| T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Next |
 | **Phase 3: working popup** | | | |
-| T-05 | Saved settings and communication with the page | T-03 | Pending |
+| T-05 | Saved settings and communication with the page | T-03 | Next |
 | T-06 | Popup with all the controls | T-05 | Pending |
 | T-07 | Custom presets | T-06 | Pending |
 | **Phase 4: design and publishing** | | | |
@@ -57,7 +57,7 @@ Repeated after every ticket that changes the sound, with familiar songs and head
 - **Achieves:** an engine that accepts new settings while the music plays.
 - **Includes:** treble filter, output volume and updates to every parameter.
 - **Keep in mind:** the reverb's length and brightness cannot be moved like a volume. Another tail has to be built and crossfaded with the previous one, without doing it on every step of the slider.
-- **Also:** with every parameter neutral, the limiter still changes the volume: +3.4 dB at normal levels and -1.3 dB on a 0.9 peak tone. The Original preset must sound like the untouched video.
+- **Also:** with every parameter neutral, the limiter used to change the volume: +3.4 dB at normal levels and -1.3 dB on a 0.9 peak tone. The Original preset must sound like the untouched video.
 - **Done when:** tests measure that no parameter clicks when it changes, and that combined extremes do not distort.
 
 ### T-04. YouTube cases
@@ -87,7 +87,7 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **Includes:** on/off, the six presets, one control per parameter with its unit, and status notices. Minimal styling, no final design.
 - **New dependencies:** `react`, `react-dom`, their types and `eslint-plugin-react-hooks`.
 - **Keep in mind:** components only receive data and callbacks, so the web version can reuse them.
-- **Possible decision:** the final preset values, by listening to them.
+- **Possible decisions:** the final preset values, by listening to them, and whether the `Alt+S` shortcut added in T-03 to go through the presets stays.
 - **Done when:** every control is heard as it moves, and the six presets sound clearly different.
 
 ### T-07. Custom presets

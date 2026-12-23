@@ -1,72 +1,87 @@
-import type { EffectSettings } from "@/core/effect-settings";
-import { createImpulseResponse } from "@/core/impulse-response";
+import { connectLimiter } from "@/audio/limiter";
+import { Reverb } from "@/audio/reverb";
+import { EFFECT_PARAMETERS, type EffectSettings } from "@/core/effect-settings";
 
-const CROSSFADE_TIME_CONSTANT = 0.015;
-const LIMITER_THRESHOLD_DB = -6;
-const CHANNEL_SEEDS = [1, 2];
+const RAMP_TIME_CONSTANT = 0.015;
+const FLAT_LOWPASS_Q_DB = 20 * Math.log10(Math.SQRT1_2);
 
 export class EffectEngine {
   readonly input: GainNode;
   readonly #context: BaseAudioContext;
   readonly #original: GainNode;
   readonly #processed: GainNode;
+  readonly #headroom: GainNode;
+  readonly #bass: BiquadFilterNode;
+  readonly #treble: BiquadFilterNode;
+  readonly #dry: GainNode;
+  readonly #wet: GainNode;
+  readonly #reverb: Reverb;
+  readonly #outputGain: GainNode;
 
   constructor(context: BaseAudioContext, settings: EffectSettings) {
+    const levels = calculateLevels(context, settings);
     this.#context = context;
     this.input = new GainNode(context);
     this.#original = new GainNode(context, { gain: 1 });
     this.#processed = new GainNode(context, { gain: 0 });
-
-    const headroom = new GainNode(context, { gain: decibelsToGain(-settings.bass.gainDb / 2) });
-    const bass = new BiquadFilterNode(context, {
+    this.#headroom = new GainNode(context, { gain: levels.headroom });
+    this.#bass = new BiquadFilterNode(context, {
       type: "lowshelf",
-      frequency: settings.bass.frequencyHz,
-      gain: settings.bass.gainDb,
+      frequency: levels.bassFrequencyHz,
+      gain: levels.bassGainDb,
     });
-    const dry = new GainNode(context, { gain: 1 - settings.reverb.mix });
-    const preDelay = new DelayNode(context, { delayTime: settings.reverb.preDelaySeconds });
-    const reverb = new ConvolverNode(context, { buffer: createReverbBuffer(context, settings) });
-    const wet = new GainNode(context, { gain: settings.reverb.mix });
-    const limiter = new DynamicsCompressorNode(context, {
-      threshold: LIMITER_THRESHOLD_DB,
-      knee: 0,
-      ratio: 20,
-      attack: 0.002,
-      release: 0.15,
+    this.#treble = new BiquadFilterNode(context, {
+      type: "lowpass",
+      frequency: levels.trebleCutoffHz,
+      Q: FLAT_LOWPASS_Q_DB,
     });
+    this.#dry = new GainNode(context, { gain: levels.dry });
+    this.#wet = new GainNode(context, { gain: levels.wet });
+    this.#reverb = new Reverb(context, settings.reverb);
+    this.#outputGain = new GainNode(context, { gain: levels.output });
 
     this.input.connect(this.#original).connect(context.destination);
-    this.input.connect(headroom).connect(bass);
-    bass.connect(dry).connect(limiter);
-    bass.connect(preDelay).connect(reverb).connect(wet).connect(limiter);
-    limiter.connect(this.#processed).connect(context.destination);
+    this.input.connect(this.#headroom).connect(this.#bass).connect(this.#treble);
+    this.#treble.connect(this.#dry).connect(this.#outputGain);
+    this.#treble.connect(this.#reverb.input);
+    this.#reverb.output.connect(this.#wet).connect(this.#outputGain);
+    connectLimiter(this.#outputGain).connect(this.#processed).connect(context.destination);
+  }
+
+  update(settings: EffectSettings): void {
+    const levels = calculateLevels(this.#context, settings);
+    this.#ramp(this.#headroom.gain, levels.headroom);
+    this.#ramp(this.#bass.gain, levels.bassGainDb);
+    this.#ramp(this.#bass.frequency, levels.bassFrequencyHz);
+    this.#ramp(this.#treble.frequency, levels.trebleCutoffHz);
+    this.#ramp(this.#dry.gain, levels.dry);
+    this.#ramp(this.#wet.gain, levels.wet);
+    this.#ramp(this.#outputGain.gain, levels.output);
+    this.#reverb.update(settings.reverb);
   }
 
   setEnabled(enabled: boolean): void {
-    const now = this.#context.currentTime;
-    this.#original.gain.setTargetAtTime(enabled ? 0 : 1, now, CROSSFADE_TIME_CONSTANT);
-    this.#processed.gain.setTargetAtTime(enabled ? 1 : 0, now, CROSSFADE_TIME_CONSTANT);
+    this.#ramp(this.#original.gain, enabled ? 0 : 1);
+    this.#ramp(this.#processed.gain, enabled ? 1 : 0);
+  }
+
+  #ramp(parameter: AudioParam, target: number): void {
+    parameter.setTargetAtTime(target, this.#context.currentTime, RAMP_TIME_CONSTANT);
   }
 }
 
-function createReverbBuffer(context: BaseAudioContext, { reverb }: EffectSettings): AudioBuffer {
-  const channels = CHANNEL_SEEDS.map((seed) =>
-    createImpulseResponse({
-      sampleRate: context.sampleRate,
-      tailSeconds: reverb.tailSeconds,
-      brightnessHz: reverb.brightnessHz,
-      seed,
-    }),
-  );
-  const buffer = new AudioBuffer({
-    length: Math.max(...channels.map((channel) => channel.length)),
-    numberOfChannels: channels.length,
-    sampleRate: context.sampleRate,
-  });
-  channels.forEach((channel, index) => {
-    buffer.copyToChannel(channel, index);
-  });
-  return buffer;
+function calculateLevels(context: BaseAudioContext, settings: EffectSettings) {
+  const { bass, reverb, treble, outputGainDb } = settings;
+  const isTrebleOpen = treble.cutoffHz >= EFFECT_PARAMETERS.treble.cutoffHz.neutral;
+  return {
+    headroom: decibelsToGain(-bass.gainDb / 2),
+    bassGainDb: bass.gainDb,
+    bassFrequencyHz: bass.frequencyHz,
+    trebleCutoffHz: isTrebleOpen ? context.sampleRate / 2 : treble.cutoffHz,
+    dry: 1 - reverb.mix,
+    wet: reverb.mix,
+    output: decibelsToGain(outputGainDb),
+  };
 }
 
 function decibelsToGain(decibels: number): number {

@@ -85,6 +85,22 @@ test("toggles the effect and keeps the video playing", async ({ player, pageErro
   expect(pageErrors).toEqual([]);
 });
 
+test("changes preset while the video plays", async ({ player, pageErrors }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await player.keyboard.press("Alt+KeyS");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
+  expect(await speed(player)).toEqual({ rate: 1.25, keepsPitch: false });
+
+  await player.keyboard.press("Alt+KeyA");
+  expect(await speed(player)).toEqual(ORIGINAL);
+  await player.keyboard.press("Alt+KeyS");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: Daycore (off)");
+  expect(await speed(player)).toEqual(ORIGINAL);
+  expect(pageErrors).toEqual([]);
+});
+
 test("ignores the shortcut while typing", async ({ player }) => {
   await player.getByRole("textbox", { name: "Search" }).focus();
   await player.keyboard.press("Alt+KeyA");
