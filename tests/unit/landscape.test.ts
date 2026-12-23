@@ -38,6 +38,17 @@ describe("calculateLandscape", () => {
     expect(muffled.left).toBeCloseTo(neutral.left);
   });
 
+  it("makes the hills jagged with the saturation", () => {
+    const countPeaks = (settings: EffectSettings) => {
+      const heights = calculateLandscape(settings).ridge.map(({ y }) => y);
+      return heights.filter(
+        (y, index) => y < (heights[index - 1] ?? -Infinity) && y < (heights[index + 1] ?? -Infinity),
+      ).length;
+    };
+    expect(countPeaks(NEUTRAL_SETTINGS)).toBeLessThan(5);
+    expect(countPeaks({ ...NEUTRAL_SETTINGS, saturation: 1 })).toBeGreaterThan(30);
+  });
+
   it("raises the sun with the speed", () => {
     const slow = getSun({ ...NEUTRAL_SETTINGS, playbackRate: 0.5 }).sun;
     const fast = getSun({ ...NEUTRAL_SETTINGS, playbackRate: 1.5 }).sun;

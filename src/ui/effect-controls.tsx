@@ -40,10 +40,21 @@ export function EffectControls({ settings, onChange, onPoint }: EffectControlsPr
               onChange({ ...settings, keepPitch: target.checked });
             }}
           />
-          Keep original pitch
+          Keep pitch
         </label>
       </ParameterSlider>
-      <div role="group" aria-label="Tone and volume">
+      <ParameterSlider
+        label="Volume"
+        parameter={EFFECT_PARAMETERS.outputGainDb}
+        value={settings.outputGainDb}
+        onChange={(outputGainDb) => {
+          onChange({ ...settings, outputGainDb });
+        }}
+        onPoint={() => {
+          onPoint("volume");
+        }}
+      />
+      <div role="group" aria-label="Tone">
         <ParameterSlider
           label="Bass"
           parameter={EFFECT_PARAMETERS.bass.gainDb}
@@ -68,6 +79,17 @@ export function EffectControls({ settings, onChange, onPoint }: EffectControlsPr
           }}
         />
         <ParameterSlider
+          label="Saturation"
+          parameter={EFFECT_PARAMETERS.saturation}
+          value={settings.saturation}
+          onChange={(saturation) => {
+            onChange({ ...settings, saturation });
+          }}
+          onPoint={() => {
+            onPoint("saturation");
+          }}
+        />
+        <ParameterSlider
           label="Treble"
           parameter={EFFECT_PARAMETERS.treble.cutoffHz}
           value={treble.cutoffHz}
@@ -76,17 +98,6 @@ export function EffectControls({ settings, onChange, onPoint }: EffectControlsPr
           }}
           onPoint={() => {
             onPoint("treble");
-          }}
-        />
-        <ParameterSlider
-          label="Volume"
-          parameter={EFFECT_PARAMETERS.outputGainDb}
-          value={settings.outputGainDb}
-          onChange={(outputGainDb) => {
-            onChange({ ...settings, outputGainDb });
-          }}
-          onPoint={() => {
-            onPoint("volume");
           }}
         />
       </div>

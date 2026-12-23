@@ -2,6 +2,7 @@ export interface EffectSettings {
   readonly playbackRate: number;
   readonly keepPitch: boolean;
   readonly bass: { readonly gainDb: number; readonly frequencyHz: number };
+  readonly saturation: number;
   readonly reverb: {
     readonly mix: number;
     readonly tailSeconds: number;
@@ -41,6 +42,7 @@ export const EFFECT_PARAMETERS: NumericParameters<EffectSettings> = {
     gainDb: { unit: "dB", min: 0, max: 18, neutral: 0, step: 0.1 },
     frequencyHz: { unit: "Hz", min: 60, max: 200, neutral: 110 },
   },
+  saturation: { unit: "ratio", min: 0, max: 1, neutral: 0, step: 0.01 },
   reverb: {
     mix: { unit: "ratio", min: 0, max: 1, neutral: 0, step: 0.01 },
     tailSeconds: { unit: "s", min: 0.5, max: 6, neutral: 2.8, step: 0.1 },
@@ -67,6 +69,7 @@ export function normalizeSettings(saved: unknown): EffectSettings {
       gainDb: toNumber(bass["gainDb"], parameters.bass.gainDb),
       frequencyHz: toNumber(bass["frequencyHz"], parameters.bass.frequencyHz),
     },
+    saturation: toNumber(settings["saturation"], parameters.saturation),
     reverb: {
       mix: toNumber(reverb["mix"], parameters.reverb.mix),
       tailSeconds: toNumber(reverb["tailSeconds"], parameters.reverb.tailSeconds),

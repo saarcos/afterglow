@@ -7,8 +7,8 @@ The Web Audio API works like a chain of guitar pedals. Sound comes in on one sid
 ```
                  ┌──────────────── original ───────────────────────────┐
 video ─► input ──┤                                                     ├─► speakers
-                 └► headroom ► bass ► treble ─┐                        │
-                    ┌─────────────────────────┘                        │
+                 └► headroom ► bass ► saturation ► treble ─┐           │
+                    ┌──────────────────────────────────────┘           │
                     ├─► direct ─────────┬─► output volume ─► limiter ──┘
                     └─► delay ► reverb ─┘
 ```
@@ -28,6 +28,14 @@ The settings can change while the music plays: `EffectEngine.update` receives th
 **Bass boost.** A *low shelf* filter raises everything below a frequency and leaves the rest alone. Slowed + reverb uses +6 dB below about 110 Hz.
 
 The change is gradual, so at the chosen frequency itself only half of the boost arrives. Small speakers barely play anything below 100 Hz: what you hear as bass there is mostly between 100 and 250 Hz. That is why Bass boosted reaches higher, up to about 180 Hz. With 100 Hz it sounded almost like the original.
+
+**Saturation.** Raise a wave until it no longer fits and cut whatever sticks out: its round tips become flat. That is *clipping*. The flat tips add new, higher sounds that were not in the song, called *harmonics*, and the ear hears them as something breaking. It is the sound of bass boosted memes. It is normally a fault, so here it is a separate control that starts at 0%.
+
+- It comes after the bass boost, so the bass is what breaks, and before the treble filter, which can soften the result.
+- Bass alone cannot do it: the limiter lowers the volume at the peaks precisely so that nothing breaks. Saturation cuts the wave before it reaches the limiter.
+- The cut wave is turned down again. At 70% it measures less than Bass boosted, although it feels harsher.
+- YouTube's volume is applied before our effects, and the cut always comes out at the same level, so turning YouTube down would barely make it quieter. We raise the song by what YouTube lowered, cut it and lower it again. That way the volume changes how loud it is and not how broken it sounds.
+- At 0% the sound takes a path without the cut, so the other presets do not change. See `src/audio/saturator.ts`.
 
 **Reverb.** It is the echo of a room. Clap in a church and record what keeps ringing, and you have its *impulse response*. A node called a *convolver* applies that recording to every sample of the song. We build ours from noise that fades away, in `src/core/impulse-response.ts`:
 
@@ -62,9 +70,10 @@ It only acts in the last half decibel before the maximum, so the Original preset
 The drawing at the top of the popup is a graph of the settings. It does not listen to the song.
 
 - **The horizon is a frequency response.** That is a graph of how much each frequency goes up or down, with the lowest sounds on the left and the highest on the right. **Bass** raises the hills on the left, **Below** says how far they reach and **Treble** lowers the land on the right. The line uses the same formulas as the filters in the engine. See `src/core/tone-curve.ts`.
+- **The jagged edge is the saturation.** The more the song breaks up, the sharper the hills.
 - **The sun is the speed.** It climbs as the song gets faster.
 - **The copies of the sun are the echo.** **Reverb** makes them stronger, **Tail** spreads them out, **Pre-delay** separates the first one from the sun and **Brightness** keeps them from shrinking. Their positions are chosen to be easy to read, not to scale. See `src/core/landscape.ts`.
-- **Volume** and **Keep original pitch** do not change the drawing.
+- **Volume** and **Keep pitch** do not change the drawing.
 
 ## Chrome's rules
 
@@ -86,8 +95,9 @@ Turn the effect on, choose **Slowed + reverb** in the popup, and move one contro
 | Try | What you will notice |
 |---|---|
 | **Speed** at 0.75x and then 1.25x | From very slow to nightcore |
-| **Keep original pitch** | Slower, but with the voice at its own pitch |
+| **Keep pitch** | Slower, but with the voice at its own pitch |
 | **Reverb** at 10% and then 70% | From a small room to sounding far away |
 | **Tail** at 0.8 s and then 6 s | From a bedroom to a cathedral |
 | **Bass** at 0 dB and then +12 dB | No bass boost, and too much of it |
+| **Saturation** at 10% and then 100%, with **Bass** at +15 dB | From a rough edge to a blown speaker |
 | **Treble** near 1 kHz | Music from the next room |

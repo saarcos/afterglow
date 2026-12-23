@@ -14,6 +14,7 @@ interface RenderOptions {
 
 interface Measurements {
   peak: number;
+  steadyPeak: number;
   rms: number;
   sharpestTurn: number;
   tailRms: number;
@@ -27,7 +28,7 @@ interface BundledEngine {
 
 const SLOWED_REVERB = BUILT_IN_PRESETS.slowedReverb.settings;
 
-const { bass, reverb, treble, outputGainDb } = EFFECT_PARAMETERS;
+const { bass, reverb, saturation, treble, outputGainDb } = EFFECT_PARAMETERS;
 const LOUDEST: EffectSettings = {
   ...NEUTRAL_SETTINGS,
   bass: { gainDb: bass.gainDb.max, frequencyHz: bass.frequencyHz.max },
@@ -43,6 +44,13 @@ const EXTREMES: Record<string, EffectSettings> = {
   "without reverb": LOUDEST,
   "with half reverb": { ...LOUDEST, reverb: { ...LOUDEST_REVERB, mix: 0.5 } },
   "with full reverb": { ...LOUDEST, reverb: LOUDEST_REVERB },
+  "with slight saturation": { ...LOUDEST, saturation: 0.01 },
+  "with full saturation": { ...LOUDEST, saturation: saturation.max },
+  "with full saturation and reverb": {
+    ...LOUDEST,
+    saturation: saturation.max,
+    reverb: LOUDEST_REVERB,
+  },
 };
 
 const BOOSTED: EffectSettings = { ...NEUTRAL_SETTINGS, bass: { gainDb: 12, frequencyHz: 60 } };
@@ -73,6 +81,12 @@ const PARAMETER_CHANGES: ParameterChange[] = [
     parameter: "bass frequency",
     from: BOOSTED,
     to: { ...BOOSTED, bass: { ...BOOSTED.bass, frequencyHz: bass.frequencyHz.max } },
+    frequencyHz: 220,
+  },
+  {
+    parameter: "saturation",
+    from: NEUTRAL_SETTINGS,
+    to: { ...NEUTRAL_SETTINGS, saturation: saturation.max },
     frequencyHz: 220,
   },
   {
@@ -156,8 +170,13 @@ function render(page: Page, options: RenderOptions): Promise<Measurements> {
         (samples[index + 1] ?? 0) - 2 * (samples[index] ?? 0) + (samples[index - 1] ?? 0);
       sharpestTurn = Math.max(sharpestTurn, Math.abs(turn));
     }
+    const peak = (from: number, to: number) =>
+      samples
+        .subarray(from * 48_000, to * 48_000)
+        .reduce((highest, sample) => Math.max(highest, Math.abs(sample)), 0);
     return {
-      peak: samples.reduce((highest, sample) => Math.max(highest, Math.abs(sample)), 0),
+      peak: peak(0, 4),
+      steadyPeak: peak(2, 2.9),
       rms: rms(2, 2.9),
       sharpestTurn,
       tailRms: rms(3.1, 3.5),
@@ -201,6 +220,15 @@ test("makes the Bass boosted preset audible on small speakers", async ({ page })
   };
   expect(await gainAt(150)).toBeGreaterThan(1.8);
   expect(await gainAt(1000)).toBeGreaterThan(0.8);
+});
+
+test("flattens the wave with the Saturated preset without making it louder", async ({ page }) => {
+  const tone = { frequencyHz: 60, amplitude: 0.9, changes: [{ at: 0, enabled: true }] };
+  const clean = await render(page, { ...tone, settings: BUILT_IN_PRESETS.bassBoosted.settings });
+  const saturated = await render(page, { ...tone, settings: BUILT_IN_PRESETS.saturated.settings });
+  expect(clean.rms / clean.steadyPeak).toBeLessThan(0.75);
+  expect(saturated.rms / saturated.steadyPeak).toBeGreaterThan(0.9);
+  expect(saturated.rms).toBeLessThan(clean.rms);
 });
 
 test("keeps sounding after the source stops because of the reverb", async ({ page }) => {

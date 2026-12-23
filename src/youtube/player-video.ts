@@ -22,7 +22,7 @@ export function readPlayerState(video: HTMLVideoElement): PlayerState {
 }
 
 export function onPlayerVideoEvent(
-  type: "emptied" | "playing" | "ratechange",
+  type: "emptied" | "playing" | "ratechange" | "volumechange",
   listener: (video: HTMLVideoElement) => void,
 ): void {
   document.addEventListener(

@@ -16,6 +16,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-07 | Custom presets | T-06 | Done |
 | **Phase 4: design and publishing** | | | |
 | T-08 | Polished popup design | Phase 3 decision | Done |
+| T-10 | Saturated bass, as a joke effect | T-08 | Done |
 | T-09 | Chrome Web Store release | T-08 and the decision to publish | Pending |
 
 ```
@@ -131,6 +132,16 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
   - A double click on a slider returns it to its neutral value.
   - The popup is at most 600 px tall, the limit in Chrome. Custom presets scroll sideways.
   - The font, Barlow Semi Condensed, is bundled in `public/fonts` with its license, because the extension does not use the network.
+
+### T-10. Saturation
+
+- **Achieves:** the broken sound of bass boosted memes, which the limiter prevents with the other controls.
+- **Includes:** a **Saturation** control, off by default, and the **Saturated** preset.
+- **Decision (2026-12-23):** it is separate from the bass boost, so the Bass control and the Bass boosted preset stay as they were.
+- **Also:**
+  - The popup had no room for another row, so **Volume** moved next to **Speed**, and **Keep original pitch** became **Keep pitch**.
+  - Seven built-in presets fill two rows, each button as wide as its name needs.
+- **Keep in mind:** the volume chosen on YouTube is applied before the effects. The engine receives it so that turning YouTube down also turns the saturated sound down.
 
 ### T-09. Publishing
 
