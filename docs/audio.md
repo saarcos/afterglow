@@ -58,6 +58,14 @@ It only acts in the last half decibel before the maximum, so the Original preset
 - Audio can only start after a click or a key press on the page. The shortcut does that job. A click in the popup, or turning the effect on from another tab, does not. In those cases the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
 - A `<video>` is connected to the chain once and never goes back to its normal output. Turning the effect off means using the chain's original path.
 
+## Ads, live streams and YouTube's speed menu
+
+`src/youtube/player-video.ts` detects what is playing and `src/youtube/player-effect.ts` decides what to do with it. The chain of nodes does not know that YouTube exists.
+
+- **Ads** use the original path at 1x. The video stays connected to the chain, as when the effect is off.
+- **Live streams** keep the reverb, the bass and the filter, but play at 1x. A live stream arrives at the speed at which it happens: playing it faster uses up what has arrived and it stops to load, and playing it slower leaves you further and further behind.
+- **YouTube's speed menu** wins for the video where it is used. YouTube also changes the speed by itself while it loads a video, so a change only counts as yours once the video has started playing.
+
 ## Experiment
 
 Press `Alt+S` on a video to go through the presets while it plays. To hear a single parameter, change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`, build, reload the extension and the page, and compare:

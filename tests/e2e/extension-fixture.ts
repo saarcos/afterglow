@@ -5,7 +5,7 @@ import { chromium, expect, test as base, type BrowserContext, type Page } from "
 const SAMPLE_RATE = 8000;
 const SECONDS = 20;
 
-function createToneWav(): Buffer {
+export function createToneWav(): Buffer {
   const data = Buffer.alloc(SAMPLE_RATE * SECONDS * 2);
   for (let index = 0; index < SAMPLE_RATE * SECONDS; index += 1) {
     const sample = Math.sin((2 * Math.PI * 220 * index) / SAMPLE_RATE) * 8000;
@@ -27,10 +27,14 @@ function createToneWav(): Buffer {
   return Buffer.concat([header, data]);
 }
 
-const PLAYER_PAGE = `<!doctype html>
+export const PLAYER_PAGE = `<!doctype html>
 <input aria-label="Search">
 <button>Play</button>
-<div id="movie_player"><video src="/tone.wav"></video></div>
+<div id="movie_player" class="html5-video-player">
+  <video src="/tone.wav"></video>
+  <a class="ytp-title-link" href="/watch?v=first">Title</a>
+  <div class="ytp-time-display"></div>
+</div>
 <script>
   document.querySelector("button").onclick = () => document.querySelector("video").play();
 </script>`;

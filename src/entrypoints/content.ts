@@ -10,7 +10,11 @@ import {
 } from "@/platform/effect-storage";
 import { answerStatusRequests } from "@/platform/page-messages";
 import { PlayerEffect } from "@/youtube/player-effect";
-import { findPlayerVideo, onPlayerVideoEvent } from "@/youtube/player-video";
+import {
+  findPlayerVideo,
+  onPlayerStateChange,
+  onPlayerVideoEvent,
+} from "@/youtube/player-video";
 import { onShortcut } from "@/youtube/shortcut";
 import { StatusNotice } from "@/youtube/status-notice";
 import { onUserGesture } from "@/youtube/user-gesture";
@@ -60,10 +64,6 @@ function connectEffect(settings: EffectSettings) {
     saveSettings(preset.settings).catch(reportFailure(SAVE_FAILURE));
   };
 
-  const follow = (video: HTMLVideoElement) => {
-    effect.follow(video).catch(reportFailure(VIDEO_FAILURE));
-  };
-
   onSettingsSaved((saved) => {
     effect.update(saved, findPlayerVideo());
   });
@@ -72,11 +72,21 @@ function connectEffect(settings: EffectSettings) {
   });
   onUserGesture(() => {
     const video = findPlayerVideo();
-    if (video && readStatus() === "needs-activation") follow(video);
+    if (video && readStatus() === "needs-activation") {
+      effect.follow(video).catch(reportFailure(VIDEO_FAILURE));
+    }
   });
-  onPlayerVideoEvent("playing", follow);
+  onPlayerVideoEvent("playing", (video) => {
+    effect.handlePlaying(video).catch(reportFailure(VIDEO_FAILURE));
+  });
+  onPlayerVideoEvent("emptied", (video) => {
+    effect.handleSourceChange(video);
+  });
   onPlayerVideoEvent("ratechange", (video) => {
-    effect.applySpeed(video);
+    effect.handleRateChange(video);
+  });
+  onPlayerStateChange((video) => {
+    effect.handleStateChange(video);
   });
 
   return { readStatus, toggle, selectNextPreset };

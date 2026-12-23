@@ -1,12 +1,20 @@
 import { EffectEngine } from "@/audio/effect-engine";
-import type { EffectSettings } from "@/core/effect-settings";
+import { EFFECT_PARAMETERS, type EffectSettings } from "@/core/effect-settings";
 import type { PageStatus } from "@/core/page-status";
+import { readPlayerState, type PlayerState } from "@/youtube/player-video";
 import { canStartAudio } from "@/youtube/user-gesture";
 
 interface PlayerAudio {
   readonly context: AudioContext;
   readonly engine: EffectEngine;
 }
+
+interface ChosenSpeed {
+  readonly playbackRate: number;
+  readonly videoId: string | null;
+}
+
+const NORMAL_RATE = EFFECT_PARAMETERS.playbackRate.neutral;
 
 export class PlayerEffect {
   #settings: EffectSettings;
@@ -15,7 +23,11 @@ export class PlayerEffect {
   readonly #rejected = new WeakSet<HTMLVideoElement>();
   #enabled = false;
   #applied = false;
-  #originalRate = 1;
+  #originalRate = NORMAL_RATE;
+  #originalRatePending = false;
+  #chosenSpeed: ChosenSpeed | undefined;
+  #loadedVideo: HTMLVideoElement | undefined;
+  #isAd = false;
 
   constructor(settings: EffectSettings) {
     this.#settings = settings;
@@ -46,9 +58,10 @@ export class PlayerEffect {
   }
 
   update(settings: EffectSettings, video: HTMLVideoElement | null): void {
+    if (settings.playbackRate !== this.#settings.playbackRate) this.#chosenSpeed = undefined;
     this.#settings = settings;
     this.#audio?.engine.update(settings);
-    if (video) this.applySpeed(video);
+    if (video) this.#apply(video);
   }
 
   async follow(video: HTMLVideoElement): Promise<void> {
@@ -58,24 +71,46 @@ export class PlayerEffect {
     await audio.context.resume();
     if (!this.#enabled || this.#rejected.has(video)) return;
     this.#capture(audio, video);
-    this.#apply(audio, video);
+    this.#start(video);
   }
 
-  applySpeed(video: HTMLVideoElement): void {
+  async handlePlaying(video: HTMLVideoElement): Promise<void> {
+    this.#loadedVideo = video;
+    if (!this.#applied) this.#apply(video);
+    await this.follow(video);
+  }
+
+  handleSourceChange(video: HTMLVideoElement): void {
+    if (this.#loadedVideo === video) this.#loadedVideo = undefined;
+  }
+
+  handleStateChange(video: HTMLVideoElement): void {
+    if (readPlayerState(video).isAd !== this.#isAd) this.#loadedVideo = undefined;
+    this.#apply(video);
+  }
+
+  handleRateChange(video: HTMLVideoElement): void {
     if (!this.#applied) return;
-    video.preservesPitch = this.#settings.keepPitch;
-    if (video.playbackRate !== this.#settings.playbackRate) {
-      video.playbackRate = this.#settings.playbackRate;
+    const state = readPlayerState(video);
+    if (state.isAd) return;
+    if (this.#loadedVideo === video && video.playbackRate !== this.#rateFor(state)) {
+      this.#chosenSpeed =
+        video.playbackRate === this.#defaultRateFor(state)
+          ? undefined
+          : { playbackRate: video.playbackRate, videoId: state.videoId };
     }
+    this.#apply(video);
   }
 
-  #apply(audio: PlayerAudio, video: HTMLVideoElement): void {
+  #start(video: HTMLVideoElement): void {
     if (!this.#applied) {
       this.#applied = true;
-      this.#originalRate = video.playbackRate;
-      audio.engine.setEnabled(true);
+      if (!this.#originalRatePending) this.#originalRate = video.playbackRate;
+      this.#originalRatePending = false;
+      this.#chosenSpeed = undefined;
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) this.#loadedVideo = video;
     }
-    this.applySpeed(video);
+    this.#apply(video);
   }
 
   #restore(video: HTMLVideoElement | null): void {
@@ -83,8 +118,37 @@ export class PlayerEffect {
     this.#applied = false;
     this.#audio?.engine.setEnabled(false);
     if (!video) return;
-    video.preservesPitch = true;
-    video.playbackRate = this.#originalRate;
+    const chosen = this.#chosenSpeedFor(readPlayerState(video));
+    this.#originalRate = chosen?.playbackRate ?? this.#originalRate;
+    this.#originalRatePending = true;
+    this.#apply(video);
+  }
+
+  #apply(video: HTMLVideoElement): void {
+    const state = readPlayerState(video);
+    this.#isAd = state.isAd;
+    if (this.#applied) {
+      this.#audio?.engine.setEnabled(!state.isAd);
+      setSpeed(video, this.#rateFor(state), state.isAd || this.#settings.keepPitch);
+    } else if (this.#originalRatePending && !state.isAd) {
+      this.#originalRatePending = false;
+      setSpeed(video, this.#originalRate, true);
+    }
+  }
+
+  #rateFor(state: PlayerState): number {
+    if (state.isAd) return NORMAL_RATE;
+    return this.#chosenSpeedFor(state)?.playbackRate ?? this.#defaultRateFor(state);
+  }
+
+  #defaultRateFor(state: PlayerState): number {
+    return state.isLive ? NORMAL_RATE : this.#settings.playbackRate;
+  }
+
+  #chosenSpeedFor(state: PlayerState): ChosenSpeed | undefined {
+    const chosen = this.#chosenSpeed;
+    const isSameVideo = state.isAd || !state.videoId || state.videoId === chosen?.videoId;
+    return isSameVideo ? chosen : undefined;
   }
 
   #capture({ context, engine }: PlayerAudio, video: HTMLVideoElement): void {
@@ -103,4 +167,9 @@ export class PlayerEffect {
 function createAudio(settings: EffectSettings): PlayerAudio {
   const context = new AudioContext({ latencyHint: "interactive" });
   return { context, engine: new EffectEngine(context, settings) };
+}
+
+function setSpeed(video: HTMLVideoElement, playbackRate: number, keepsPitch: boolean): void {
+  video.preservesPitch = keepsPitch;
+  if (video.playbackRate !== playbackRate) video.playbackRate = playbackRate;
 }
