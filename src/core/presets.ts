@@ -48,11 +48,16 @@ export function restoreSettings(saved: unknown): EffectSettings {
   return saved === undefined ? BUILT_IN_PRESETS.slowedReverb.settings : normalizeSettings(saved);
 }
 
-const PRESETS: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
+export const PRESETS: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
+
+export function findPreset(settings: EffectSettings): Preset | undefined {
+  return PRESETS.find((preset) => isSameSettings(preset.settings, settings));
+}
 
 export function findNextPreset(settings: EffectSettings): Preset {
-  const current = PRESETS.findIndex((preset) => isSameSettings(preset.settings, settings));
-  return PRESETS[(current + 1) % PRESETS.length] ?? BUILT_IN_PRESETS.original;
+  const current = findPreset(settings);
+  const next = current ? PRESETS.indexOf(current) + 1 : 0;
+  return PRESETS[next % PRESETS.length] ?? BUILT_IN_PRESETS.original;
 }
 
 function isSameSettings(first: EffectSettings, second: EffectSettings): boolean {

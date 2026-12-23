@@ -1,14 +1,14 @@
 # Afterglow
 
-A Chrome extension that applies audio effects to YouTube in real time. It is an early version: the presets are chosen with the keyboard, and the popup only shows the status.
+A Chrome extension that applies audio effects to YouTube in real time. It is an early version: the popup has every control, but not its final design.
 
 ## Try it
 
 1. Run `npm install` and `npm run build`, which creates the `dist` folder.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the `dist` folder.
-4. Open or reload a YouTube video and press `Alt+A` to turn the effect on and off. Press `Alt+S` to go through the presets.
-5. Click the Afterglow icon in the toolbar to see the status of the page.
+4. Open or reload a YouTube video and click the Afterglow icon in the toolbar. Turn the effect on, choose a preset and move the controls while the music plays.
+5. On the page, `Alt+A` turns the effect on and off, and `Alt+S` goes through the presets.
 
 The last settings are remembered and shared by all YouTube tabs. A page always loads with the effect off.
 

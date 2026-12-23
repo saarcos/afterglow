@@ -158,19 +158,11 @@ test("turns on the other tabs again after every page has reloaded", async ({ chr
 
 test("shows the page status in the popup", async ({ chrome, player }) => {
   const popup = await openPopup(chrome);
-  await expectPopupStatus(
-    popup,
-    player,
-    "The effect is off. Press Alt+A on the page to turn it on.",
-  );
+  await expectPopupStatus(popup, player, "The effect is off.");
 
   await player.keyboard.press("Alt+KeyA");
   await expect(player.getByRole("status")).toHaveText("Afterglow: on");
-  await expectPopupStatus(
-    popup,
-    player,
-    "The effect is on. Press Alt+A on the page to turn it off.",
-  );
+  await expectPopupStatus(popup, player, "The effect is on.");
 
   await player.evaluate(() => document.querySelector("video")?.remove());
   await expectPopupStatus(popup, player, "Open a video to use Afterglow.");

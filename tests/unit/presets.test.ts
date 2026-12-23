@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NEUTRAL_SETTINGS, normalizeSettings } from "@/core/effect-settings";
-import { BUILT_IN_PRESETS, findNextPreset, restoreSettings } from "@/core/presets";
+import { BUILT_IN_PRESETS, findNextPreset, findPreset, restoreSettings } from "@/core/presets";
 
 describe("BUILT_IN_PRESETS", () => {
   it.each(Object.values(BUILT_IN_PRESETS))("keeps $name within range", ({ settings }) => {
@@ -10,6 +10,17 @@ describe("BUILT_IN_PRESETS", () => {
   it("has no repeated settings", () => {
     const settings = Object.values(BUILT_IN_PRESETS).map((preset) => JSON.stringify(preset.settings));
     expect(new Set(settings).size).toBe(settings.length);
+  });
+});
+
+describe("findPreset", () => {
+  it.each(Object.values(BUILT_IN_PRESETS))("recognizes $name", (preset) => {
+    expect(findPreset(normalizeSettings(preset.settings))).toBe(preset);
+  });
+
+  it("finds none for adjusted settings", () => {
+    const adjusted = { ...BUILT_IN_PRESETS.nightcore.settings, playbackRate: 1.3 };
+    expect(findPreset(adjusted)).toBeUndefined();
   });
 });
 

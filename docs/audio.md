@@ -45,6 +45,8 @@ It only acts in the last half decibel before the maximum, so the Original preset
 
 **Treble filter.** A *low-pass* filter keeps what is below a frequency and fades out what is above it. With the cutoff low, the song sounds like an old tape or music from the next room. At 20,000 Hz it is open: almost nobody hears beyond that.
 
+**Hearing frequencies.** The ear compares frequencies by proportion: going from 500 to 1,000 Hz feels as big as going from 5,000 to 10,000. Each doubling is an *octave*. The controls in Hz give every octave the same travel, so the change you hear is even along the whole slider. With equal steps in Hz, almost everything audible would be squeezed into one end. See `src/core/parameter-slider.ts`.
+
 **Neutral value.** The value at which a parameter leaves the song alone: 1x speed, 0 dB of bass, 0% reverb mix. A saved setting that lacks a parameter gets its neutral value, so adding parameters later does not change how old presets sound. Some parameters only matter when another one is active, such as the reverb tail, and there the neutral value is just a sensible starting point. See `src/core/effect-settings.ts`.
 
 **Preset.** A name for a complete set of values. It adds no effect of its own: it only moves all the controls at once. See `src/core/presets.ts`.
@@ -55,18 +57,18 @@ It only acts in the last half decibel before the maximum, so the Original preset
 
 ## Chrome's rules
 
-- Audio can only start after a click or a key press on the page. The shortcut does that job. A click in the popup, or turning the effect on from another tab, does not. In those cases the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
+- Audio can only start after a click or a key press. The shortcut does that job, and so does the switch in the popup: Chrome passes the click along with the message to the active tab. The other open tabs find out through the saved data, which carries no click. There the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
 - A `<video>` is connected to the chain once and never goes back to its normal output. Turning the effect off means using the chain's original path.
 
 ## Experiment
 
-Press `Alt+S` on a video to go through the presets while it plays. To hear a single parameter, change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`, build, reload the extension and the page, and compare:
+Turn the effect on, choose **Slowed + reverb** in the popup, and move one control at a time while the song plays:
 
 | Try | What you will notice |
 |---|---|
-| `playbackRate` at 0.75 and then 1.25 | From very slow to nightcore |
-| `keepPitch: true` | Slower, but with the voice at its own pitch |
-| `mix` at 0.1 and then 0.7 | From a small room to sounding far away |
-| `tailSeconds` at 0.8 and then 6 | From a bedroom to a cathedral |
-| `gainDb` at 0 and then 12 | No bass boost, and too much of it |
-| `treble: { cutoffHz: 1000 }` added to the preset | Music from the next room |
+| **Speed** at 0.75x and then 1.25x | From very slow to nightcore |
+| **Keep original pitch** | Slower, but with the voice at its own pitch |
+| Reverb **Mix** at 10% and then 70% | From a small room to sounding far away |
+| Reverb **Tail** at 0.8 s and then 6 s | From a bedroom to a cathedral |
+| Bass **Boost** at 0 dB and then +12 dB | No bass boost, and too much of it |
+| **Treble cutoff** near 1,000 Hz | Music from the next room |

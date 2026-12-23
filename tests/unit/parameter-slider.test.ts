@@ -35,6 +35,14 @@ describe("slider positions", () => {
     }
   });
 
+  it.each(FREQUENCIES)("shows a different value at every position: %o", (parameter) => {
+    const { max } = getSliderRange(parameter);
+    const texts = Array.from({ length: max + 1 }, (_, position) =>
+      formatParameter(fromSliderPosition(position, parameter), parameter),
+    );
+    expect(new Set(texts).size).toBe(texts.length);
+  });
+
   it("gives every doubling of a frequency the same travel", () => {
     const position = (hertz: number) => toSliderPosition(hertz, treble.cutoffHz);
     expect(position(2000) - position(1000)).toBeCloseTo(position(16_000) - position(8000));

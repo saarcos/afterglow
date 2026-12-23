@@ -1,6 +1,6 @@
 import type { FrequencyParameter, NumericParameter } from "@/core/effect-settings";
 
-const FREQUENCY_POSITIONS = 200;
+const POSITIONS_PER_OCTAVE = 24;
 
 export interface SliderRange {
   readonly min: number;
@@ -9,19 +9,20 @@ export interface SliderRange {
 }
 
 export function getSliderRange(parameter: NumericParameter): SliderRange {
-  if (parameter.unit === "Hz") return { min: 0, max: FREQUENCY_POSITIONS, step: 1 };
+  if (parameter.unit === "Hz") return { min: 0, max: countPositions(parameter), step: 1 };
   return { min: parameter.min, max: parameter.max, step: parameter.step };
 }
 
 export function toSliderPosition(value: number, parameter: NumericParameter): number {
   if (parameter.unit !== "Hz") return value;
-  return (FREQUENCY_POSITIONS * Math.log(value / parameter.min)) / getLogSpan(parameter);
+  return (countPositions(parameter) * Math.log2(value / parameter.min)) / countOctaves(parameter);
 }
 
 export function fromSliderPosition(position: number, parameter: NumericParameter): number {
   if (parameter.unit !== "Hz") return position;
-  if (position >= FREQUENCY_POSITIONS) return parameter.max;
-  return parameter.min * Math.exp((getLogSpan(parameter) * position) / FREQUENCY_POSITIONS);
+  const last = countPositions(parameter);
+  if (position >= last) return parameter.max;
+  return parameter.min * 2 ** ((countOctaves(parameter) * position) / last);
 }
 
 export function formatParameter(value: number, parameter: NumericParameter): string {
@@ -39,6 +40,10 @@ export function formatParameter(value: number, parameter: NumericParameter): str
   }
 }
 
-function getLogSpan({ min, max }: FrequencyParameter): number {
-  return Math.log(max / min);
+function countPositions(parameter: FrequencyParameter): number {
+  return Math.round(POSITIONS_PER_OCTAVE * countOctaves(parameter));
+}
+
+function countOctaves({ min, max }: FrequencyParameter): number {
+  return Math.log2(max / min);
 }

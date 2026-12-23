@@ -12,7 +12,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Next |
 | **Phase 3: working popup** | | | |
 | T-05 | Saved settings and communication with the page | T-03 | Done |
-| T-06 | Popup with all the controls | T-05 | Next |
+| T-06 | Popup with all the controls | T-05 | In review |
 | T-07 | Custom presets | T-06 | Pending |
 | **Phase 4: design and publishing** | | | |
 | T-08 | Polished popup design | Phase 3 decision | Pending |
@@ -77,7 +77,7 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **Achieves:** settings that survive closing Chrome, and a popup that can talk to the page.
 - **Includes:** the `platform` layer, the last setting in `chrome.storage` and the page's status: no video, audio not activated yet, on or off.
 - **New permission:** `storage`.
-- **Keep in mind:** there may be several YouTube tabs open, and a click in the popup does not count as an interaction with the page for activating audio.
+- **Keep in mind:** there may be several YouTube tabs open, and turning the effect on in one does not activate the audio of the others. T-06 measured that a click in the popup does activate the active tab, because Chrome passes it along with the message.
 - **Decisions (2026-12-23):**
   - All YouTube tabs share the settings, and turning the effect on or off reaches every open tab.
   - A page always starts with the effect off when it loads. Moving to another video without reloading keeps it on.
@@ -90,7 +90,8 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **Includes:** on/off, the six presets, one control per parameter with its unit, and status notices. Minimal styling, no final design.
 - **New dependencies:** `react`, `react-dom`, their types and `eslint-plugin-react-hooks`.
 - **Keep in mind:** components only receive data and callbacks, so the web version can reuse them.
-- **Possible decisions:** the final preset values, by listening to them, and whether the `Alt+S` shortcut added in T-03 to go through the presets stays.
+- **Decisions (2026-12-23):** React and its supporting packages are approved, and `Alt+S` stays.
+- **Pending decision:** the final preset values. Sebastián tunes them by ear with the popup.
 - **Done when:** every control is heard as it moves, and the six presets sound clearly different.
 
 ### T-07. Custom presets
