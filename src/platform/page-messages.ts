@@ -1,7 +1,11 @@
 import { isPageStatus, type PageStatus } from "@/core/page-status";
 
-export type PageMessage =
+export type PageRequest =
   | { readonly type: "status-request" }
+  | { readonly type: "switch-request"; readonly enabled: boolean };
+
+export type PageMessage =
+  | PageRequest
   | { readonly type: "status"; readonly status: PageStatus };
 
 const NO_RECEIVER = "Receiving end does not exist";
@@ -9,16 +13,24 @@ const NO_RECEIVER = "Receiving end does not exist";
 export function parsePageMessage(value: unknown): PageMessage | undefined {
   if (typeof value !== "object" || value === null || !("type" in value)) return undefined;
   if (value.type === "status-request") return { type: "status-request" };
+  if (
+    value.type === "switch-request" &&
+    "enabled" in value &&
+    typeof value.enabled === "boolean"
+  ) {
+    return { type: "switch-request", enabled: value.enabled };
+  }
   if (value.type === "status" && "status" in value && isPageStatus(value.status)) {
     return { type: "status", status: value.status };
   }
   return undefined;
 }
 
-export function answerStatusRequests(readStatus: () => Promise<PageStatus>): void {
+export function answerPageRequests(answer: (request: PageRequest) => Promise<PageStatus>): void {
   chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
-    if (parsePageMessage(message)?.type !== "status-request") return false;
-    readStatus()
+    const request = parsePageMessage(message);
+    if (!request || request.type === "status") return false;
+    answer(request)
       .then((status) => {
         respond({ type: "status", status } satisfies PageMessage);
       })
@@ -30,16 +42,18 @@ export function answerStatusRequests(readStatus: () => Promise<PageStatus>): voi
   });
 }
 
-export async function requestPageStatus(): Promise<PageStatus | undefined> {
+export async function sendToActivePage(
+  request: PageRequest,
+): Promise<PageStatus | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) return undefined;
-  const answer = parsePageMessage(await sendToPage(tab.id, { type: "status-request" }));
+  const answer = parsePageMessage(await sendToPage(tab.id, request));
   return answer?.type === "status" ? answer.status : undefined;
 }
 
-async function sendToPage(tabId: number, message: PageMessage): Promise<unknown> {
+async function sendToPage(tabId: number, message: PageRequest): Promise<unknown> {
   try {
-    return await chrome.tabs.sendMessage<PageMessage, unknown>(tabId, message);
+    return await chrome.tabs.sendMessage<PageRequest, unknown>(tabId, message);
   } catch (error) {
     if (error instanceof Error && error.message.includes(NO_RECEIVER)) return undefined;
     throw error;

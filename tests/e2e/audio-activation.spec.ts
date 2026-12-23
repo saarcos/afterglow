@@ -35,3 +35,12 @@ test("waits for a click on the page before processing the audio", async ({
   await expect.poll(() => speed(untouched)).toEqual(SLOWED);
   expect(pageErrors).toEqual([]);
 });
+
+test("starts the audio of an untouched page with a click in the popup", async ({ chrome }) => {
+  const untouched = await openPlayer(chrome);
+  const popup = await openPopup(chrome);
+  await expectPopupStatus(popup, untouched, "The effect is off.");
+  await popup.getByRole("switch", { name: "Effect" }).click();
+  await expect(popup.getByRole("status")).toHaveText("The effect is on.");
+  expect(await speed(untouched)).toEqual(SLOWED);
+});

@@ -1,0 +1,46 @@
+body {
+  width: 320px;
+  margin: 12px;
+  font: 13px system-ui, sans-serif;
+}
+
+fieldset {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+}
+
+legend {
+  font-weight: 600;
+}
+
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.presets [aria-pressed="true"] {
+  background: #222;
+  color: white;
+}
+
+.parameter {
+  display: grid;
+  grid-template-columns: 84px 1fr 66px;
+  align-items: center;
+}
+
+.parameter-value {
+  order: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.parameter input {
+  min-width: 0;
+}
+
+.parameter:has(:disabled) {
+  opacity: 0.5;
+}

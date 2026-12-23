@@ -12,12 +12,22 @@ export interface EffectSettings {
   readonly outputGainDb: number;
 }
 
-export interface NumericParameter {
-  readonly unit: "x" | "dB" | "Hz" | "s" | "ratio";
+interface ParameterRange {
   readonly min: number;
   readonly max: number;
   readonly neutral: number;
 }
+
+export interface LinearParameter extends ParameterRange {
+  readonly unit: "x" | "dB" | "s" | "ratio";
+  readonly step: number;
+}
+
+export interface FrequencyParameter extends ParameterRange {
+  readonly unit: "Hz";
+}
+
+export type NumericParameter = LinearParameter | FrequencyParameter;
 
 type NumericParameters<Settings> = {
   readonly [Key in keyof Settings as Settings[Key] extends boolean
@@ -26,19 +36,19 @@ type NumericParameters<Settings> = {
 };
 
 export const EFFECT_PARAMETERS: NumericParameters<EffectSettings> = {
-  playbackRate: { unit: "x", min: 0.5, max: 1.5, neutral: 1 },
+  playbackRate: { unit: "x", min: 0.5, max: 1.5, neutral: 1, step: 0.01 },
   bass: {
-    gainDb: { unit: "dB", min: 0, max: 18, neutral: 0 },
+    gainDb: { unit: "dB", min: 0, max: 18, neutral: 0, step: 0.1 },
     frequencyHz: { unit: "Hz", min: 60, max: 200, neutral: 110 },
   },
   reverb: {
-    mix: { unit: "ratio", min: 0, max: 1, neutral: 0 },
-    tailSeconds: { unit: "s", min: 0.5, max: 6, neutral: 2.8 },
-    preDelaySeconds: { unit: "s", min: 0, max: 0.1, neutral: 0.025 },
+    mix: { unit: "ratio", min: 0, max: 1, neutral: 0, step: 0.01 },
+    tailSeconds: { unit: "s", min: 0.5, max: 6, neutral: 2.8, step: 0.1 },
+    preDelaySeconds: { unit: "s", min: 0, max: 0.1, neutral: 0.025, step: 0.001 },
     brightnessHz: { unit: "Hz", min: 1000, max: 12_000, neutral: 5000 },
   },
   treble: { cutoffHz: { unit: "Hz", min: 500, max: 20_000, neutral: 20_000 } },
-  outputGainDb: { unit: "dB", min: -24, max: 6, neutral: 0 },
+  outputGainDb: { unit: "dB", min: -24, max: 6, neutral: 0, step: 0.1 },
 };
 
 export const NEUTRAL_SETTINGS: EffectSettings = normalizeSettings(undefined);

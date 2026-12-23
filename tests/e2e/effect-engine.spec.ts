@@ -191,6 +191,18 @@ test("boosts the bass more than the rest", async ({ page }) => {
   expect(low.rms).toBeGreaterThan(high.rms * 1.5);
 });
 
+test("makes the Bass boosted preset audible on small speakers", async ({ page }) => {
+  const { settings } = BUILT_IN_PRESETS.bassBoosted;
+  const gainAt = async (frequencyHz: number) => {
+    const tone = { settings, frequencyHz, amplitude: 0.02 };
+    const original = await render(page, { ...tone, changes: [] });
+    const boosted = await render(page, { ...tone, changes: [{ at: 0, enabled: true }] });
+    return boosted.rms / original.rms;
+  };
+  expect(await gainAt(150)).toBeGreaterThan(1.8);
+  expect(await gainAt(1000)).toBeGreaterThan(0.8);
+});
+
 test("keeps sounding after the source stops because of the reverb", async ({ page }) => {
   const result = await render(page, {
     settings: SLOWED_REVERB,

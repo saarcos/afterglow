@@ -1,5 +1,6 @@
 import eslint from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 const LAYERS = ["core", "audio", "youtube", "platform", "ui", "entrypoints"];
@@ -58,6 +59,7 @@ export default defineConfig(
       "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true }],
     },
   },
+  { files: ["src/**/*.tsx"], extends: [reactHooks.configs.flat.recommended] },
   { files: ["**/*.js"], extends: [tseslint.configs.disableTypeChecked] },
   layer("core", [], [...EXTENSION_GLOBALS, ...DOM_GLOBALS, "fetch"]),
   layer("audio", ["core"], [...EXTENSION_GLOBALS, ...DOM_GLOBALS, "fetch"]),
