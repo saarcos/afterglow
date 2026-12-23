@@ -4,8 +4,8 @@ Cada fase termina en una decisión de Sebastián. La siguiente no empieza sin el
 
 | Fase | Resultado | Estado |
 |---|---|---|
-| 1. Versión preliminar | Saber si suena bien y es viable | Construida, falta la prueba de escucha |
-| 2. Motor completo | Todos los efectos y presets, ajustables en vivo | Pendiente |
+| 1. Versión preliminar | Saber si suena bien y es viable | Aprobada el 2026-12-23 |
+| 2. Motor completo | Todos los efectos y presets, ajustables en vivo | Siguiente |
 | 3. Popup funcional | Usarla sin tocar código, con un diseño sencillo | Pendiente |
 | 4. Diseño y publicación | Que se vea bien y, si se decide, publicarla | Pendiente |
 
@@ -25,7 +25,7 @@ Con cinco canciones que conozcas bien, de estilos distintos, y con audífonos:
 - [ ] No hay chasquidos al encender y apagar, ni distorsión en las partes fuertes.
 - [ ] Un anuncio en medio no deja el efecto roto.
 
-**Decisión:** seguir, ajustar los valores y repetir, o descartar el proyecto.
+**Decisión (2026-12-23):** seguir. Sebastián la probó en YouTube y suena tan bien como la extensión que ya usaba. La lista de arriba sirve también para repetir la prueba después de cada cambio en el motor.
 
 ## Fase 2: motor completo
 
