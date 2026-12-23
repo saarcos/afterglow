@@ -7,9 +7,9 @@ export interface KeyPress {
   repeat: boolean;
 }
 
-export function isToggleShortcut(key: KeyPress): boolean {
+export function isShortcut(key: KeyPress, code: string): boolean {
   return (
-    key.code === "KeyA" &&
+    key.code === code &&
     key.altKey &&
     !key.ctrlKey &&
     !key.metaKey &&
@@ -18,11 +18,11 @@ export function isToggleShortcut(key: KeyPress): boolean {
   );
 }
 
-export function onToggleShortcut(listener: () => void): void {
+export function onShortcut(code: string, listener: () => void): void {
   document.addEventListener(
     "keydown",
     (event) => {
-      if (!isToggleShortcut(event) || isTyping(event)) return;
+      if (!isShortcut(event, code) || isTyping(event)) return;
       event.preventDefault();
       event.stopPropagation();
       listener();
