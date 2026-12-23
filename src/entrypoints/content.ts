@@ -1,8 +1,10 @@
 import type { EffectSettings } from "@/core/effect-settings";
 import type { PageStatus } from "@/core/page-status";
-import { findNextPreset } from "@/core/presets";
+import { findNextPreset, listPresets, type Preset } from "@/core/presets";
 import {
+  loadCustomPresets,
   loadSettings,
+  onCustomPresetsSaved,
   onSettingsSaved,
   onSwitchShared,
   saveSettings,
@@ -39,7 +41,8 @@ function reportFailure(message: string): (error: unknown) => void {
   };
 }
 
-function connectEffect(settings: EffectSettings) {
+function connectEffect(settings: EffectSettings, savedPresets: readonly Preset[]) {
+  let customPresets = savedPresets;
   const effect = new PlayerEffect(settings);
   const readStatus = () => effect.readStatus(findPlayerVideo());
 
@@ -59,7 +62,7 @@ function connectEffect(settings: EffectSettings) {
   };
 
   const selectNextPreset = () => {
-    const preset = findNextPreset(effect.settings);
+    const preset = findNextPreset(effect.settings, listPresets(customPresets));
     effect.update(preset.settings, findPlayerVideo());
     notice.show(`Afterglow: ${preset.name}${effect.isEnabled ? "" : " (off)"}`);
     saveSettings(preset.settings).catch(reportFailure(SAVE_FAILURE));
@@ -67,6 +70,9 @@ function connectEffect(settings: EffectSettings) {
 
   onSettingsSaved((saved) => {
     effect.update(saved, findPlayerVideo());
+  });
+  onCustomPresetsSaved((saved) => {
+    customPresets = saved;
   });
   onSwitchShared((enabled) => {
     effect.setEnabled(enabled, findPlayerVideo()).catch(reportFailure(VIDEO_FAILURE));
@@ -93,7 +99,9 @@ function connectEffect(settings: EffectSettings) {
   return { readStatus, switchEffect, toggle, selectNextPreset };
 }
 
-const connected = loadSettings().then(connectEffect);
+const connected = Promise.all([loadSettings(), loadCustomPresets()]).then(
+  ([settings, customPresets]) => connectEffect(settings, customPresets),
+);
 
 connected.catch(reportFailure(LOAD_FAILURE));
 answerPageRequests(async (request) => {

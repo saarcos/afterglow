@@ -13,7 +13,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | **Phase 3: working popup** | | | |
 | T-05 | Saved settings and communication with the page | T-03 | Done |
 | T-06 | Popup with all the controls | T-05 | Done |
-| T-07 | Custom presets | T-06 | Pending |
+| T-07 | Custom presets | T-06 | Done |
 | **Phase 4: design and publishing** | | | |
 | T-08 | Polished popup design | Phase 3 decision | Pending |
 | T-09 | Chrome Web Store release | T-08 and the decision to publish | Pending |
@@ -100,7 +100,14 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 
 - **Achieves:** saving your own combinations.
 - **Includes:** saving with a name, applying, renaming and deleting. Built-in presets cannot be changed.
-- **Possible decisions:** what happens with a repeated name, and whether deleting asks for confirmation.
+- **Decisions (2026-12-23):**
+  - Saving with the name of another custom preset asks whether to replace it. That is also how a preset is updated.
+  - Deleting asks for confirmation inside the popup.
+- **Also:**
+  - Names ignore case and surrounding spaces when compared. Built-in names cannot be used, and renaming never replaces another preset.
+  - Settings identical to an existing preset cannot be saved again, because the popup could not tell which one is selected.
+  - `Alt+S` goes through the custom presets after the built-in ones.
+- **Keep in mind:** Chrome ties saved data to the extension's identity. Uninstalling it deletes the presets, and the Chrome Web Store version will start without the ones saved in the development version.
 - **Done when:** presets survive restarting Chrome.
 
 **Phase decision:** go through section 9 of `IMPLEMENTATION.md` and use it for a few days. Then: refine, move on to design or stop.

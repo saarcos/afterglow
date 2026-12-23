@@ -1,27 +1,23 @@
 import type { EffectSettings } from "@/core/effect-settings";
-import { findPreset, PRESETS } from "@/core/presets";
+import { listPresets, type Preset } from "@/core/presets";
+import { PresetButton } from "@/ui/preset-button";
 
 interface PresetPickerProps {
-  readonly settings: EffectSettings;
+  readonly selected: Preset | undefined;
   readonly onSelect: (settings: EffectSettings) => void;
 }
 
-export function PresetPicker({ settings, onSelect }: PresetPickerProps) {
-  const selected = findPreset(settings);
+export function PresetPicker({ selected, onSelect }: PresetPickerProps) {
   return (
     <fieldset className="presets">
       <legend>Presets</legend>
-      {PRESETS.map((preset) => (
-        <button
+      {listPresets([]).map((preset) => (
+        <PresetButton
           key={preset.name}
-          type="button"
-          aria-pressed={preset === selected}
-          onClick={() => {
-            onSelect(preset.settings);
-          }}
-        >
-          {preset.name}
-        </button>
+          preset={preset}
+          selected={preset === selected}
+          onSelect={onSelect}
+        />
       ))}
     </fieldset>
   );

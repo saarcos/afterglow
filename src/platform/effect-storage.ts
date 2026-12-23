@@ -1,7 +1,9 @@
+import { restoreCustomPresets } from "@/core/custom-presets";
 import type { EffectSettings } from "@/core/effect-settings";
-import { restoreSettings } from "@/core/presets";
+import { restoreSettings, type Preset } from "@/core/presets";
 
 const SETTINGS_KEY = "settings";
+const CUSTOM_PRESETS_KEY = "customPresets";
 const LAST_SWITCH_KEY = "lastSwitch";
 
 export async function loadSettings(): Promise<EffectSettings> {
@@ -16,6 +18,21 @@ export async function saveSettings(settings: EffectSettings): Promise<void> {
 export function onSettingsSaved(listener: (settings: EffectSettings) => void): void {
   onStored(SETTINGS_KEY, (saved) => {
     listener(restoreSettings(saved));
+  });
+}
+
+export async function loadCustomPresets(): Promise<readonly Preset[]> {
+  const saved = await chrome.storage.local.get(CUSTOM_PRESETS_KEY);
+  return restoreCustomPresets(saved[CUSTOM_PRESETS_KEY]);
+}
+
+export async function saveCustomPresets(presets: readonly Preset[]): Promise<void> {
+  await chrome.storage.local.set({ [CUSTOM_PRESETS_KEY]: presets });
+}
+
+export function onCustomPresetsSaved(listener: (presets: readonly Preset[]) => void): void {
+  onStored(CUSTOM_PRESETS_KEY, (saved) => {
+    listener(restoreCustomPresets(saved));
   });
 }
 

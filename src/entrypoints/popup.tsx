@@ -1,9 +1,17 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
+import { deletePreset, renamePreset, storePreset } from "@/core/custom-presets";
 import type { EffectSettings } from "@/core/effect-settings";
 import type { PageStatus } from "@/core/page-status";
-import { loadSettings, saveSettings } from "@/platform/effect-storage";
+import { findPreset, listPresets, type Preset } from "@/core/presets";
+import {
+  loadCustomPresets,
+  loadSettings,
+  saveCustomPresets,
+  saveSettings,
+} from "@/platform/effect-storage";
 import { sendToActivePage } from "@/platform/page-messages";
+import { CustomPresets } from "@/ui/custom-presets";
 import { EffectControls } from "@/ui/effect-controls";
 import { EffectSwitch } from "@/ui/effect-switch";
 import { PresetPicker } from "@/ui/preset-picker";
@@ -22,11 +30,13 @@ const SWITCH_FAILURE = "Afterglow could not reach the page. Reload it.";
 
 interface PopupProps {
   readonly initialSettings: EffectSettings;
+  readonly initialCustomPresets: readonly Preset[];
   readonly initialStatus: PageStatus | undefined;
 }
 
-function Popup({ initialSettings, initialStatus }: PopupProps) {
+function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupProps) {
   const [settings, setSettings] = useState(initialSettings);
+  const [customPresets, setCustomPresets] = useState(initialCustomPresets);
   const [status, setStatus] = useState(initialStatus);
   const [failure, setFailure] = useState<string>();
 
@@ -38,11 +48,16 @@ function Popup({ initialSettings, initialStatus }: PopupProps) {
     setSettings(changed);
     saveSettings(changed).catch(reportFailure(SAVE_FAILURE));
   };
+  const changeCustomPresets = (changed: readonly Preset[]) => {
+    setCustomPresets(changed);
+    saveCustomPresets(changed).catch(reportFailure(SAVE_FAILURE));
+  };
   const switchEffect = (enabled: boolean) => {
     sendToActivePage({ type: "switch-request", enabled })
       .then(setStatus)
       .catch(reportFailure(SWITCH_FAILURE));
   };
+  const selected = findPreset(settings, listPresets(customPresets));
   const hasVideo = status !== undefined && status !== "no-video";
 
   return (
@@ -54,7 +69,21 @@ function Popup({ initialSettings, initialStatus }: PopupProps) {
       />
       <p role="status">{status ? STATUS_TEXT[status] : UNREACHABLE_TEXT}</p>
       {failure && <p role="alert">{failure}</p>}
-      <PresetPicker settings={settings} onSelect={changeSettings} />
+      <PresetPicker selected={selected} onSelect={changeSettings} />
+      <CustomPresets
+        presets={customPresets}
+        selected={selected}
+        onSelect={changeSettings}
+        onSave={(name) => {
+          changeCustomPresets(storePreset(customPresets, { name, settings }));
+        }}
+        onRename={(preset, name) => {
+          changeCustomPresets(renamePreset(customPresets, preset, name));
+        }}
+        onDelete={(preset) => {
+          changeCustomPresets(deletePreset(customPresets, preset));
+        }}
+      />
       <EffectControls settings={settings} onChange={changeSettings} />
       <p>On the page, Alt+A turns the effect on or off and Alt+S changes the preset.</p>
     </>
@@ -65,9 +94,19 @@ const container = document.createElement("main");
 document.body.append(container);
 const root = createRoot(container);
 
-Promise.all([loadSettings(), sendToActivePage({ type: "status-request" })])
-  .then(([settings, status]) => {
-    root.render(<Popup initialSettings={settings} initialStatus={status} />);
+Promise.all([
+  loadSettings(),
+  loadCustomPresets(),
+  sendToActivePage({ type: "status-request" }),
+])
+  .then(([settings, customPresets, status]) => {
+    root.render(
+      <Popup
+        initialSettings={settings}
+        initialCustomPresets={customPresets}
+        initialStatus={status}
+      />,
+    );
   })
   .catch((error: unknown) => {
     console.error(START_FAILURE, error);
