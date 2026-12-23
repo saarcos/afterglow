@@ -29,8 +29,8 @@ export const BUILT_IN_PRESETS = {
     name: "Bass boosted",
     settings: {
       ...NEUTRAL_SETTINGS,
-      bass: { gainDb: 12, frequencyHz: 100 },
-      outputGainDb: 3.4,
+      bass: { gainDb: 12, frequencyHz: 180 },
+      outputGainDb: 5,
     },
   },
   loFi: {

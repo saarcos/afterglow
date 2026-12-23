@@ -25,7 +25,9 @@ The settings can change while the music plays: `EffectEngine.update` receives th
 
 **Hz and decibels.** Hz say how low or high a sound is: a bass sits around 50 to 200 Hz, and the shine of cymbals is above 5,000. Decibels measure volume: +6 dB doubles the signal.
 
-**Bass boost.** A *low shelf* filter raises everything below a frequency and leaves the rest alone. We use +6 dB below about 110 Hz.
+**Bass boost.** A *low shelf* filter raises everything below a frequency and leaves the rest alone. Slowed + reverb uses +6 dB below about 110 Hz.
+
+The change is gradual, so at the chosen frequency itself only half of the boost arrives. Small speakers barely play anything below 100 Hz: what you hear as bass there is mostly between 100 and 250 Hz. That is why Bass boosted reaches higher, up to about 180 Hz. With 100 Hz it sounded almost like the original.
 
 **Reverb.** It is the echo of a room. Clap in a church and record what keeps ringing, and you have its *impulse response*. A node called a *convolver* applies that recording to every sample of the song. We build ours from noise that fades away, in `src/core/impulse-response.ts`:
 

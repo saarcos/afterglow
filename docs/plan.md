@@ -92,7 +92,8 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **New dependencies:** `react`, `react-dom`, their types and `eslint-plugin-react-hooks`.
 - **Keep in mind:** components only receive data and callbacks, so the web version can reuse them.
 - **Decisions (2026-12-23):** React and its supporting packages are approved, and `Alt+S` stays.
-- **Postponed:** the final preset values. Sebastián tunes them by ear with the popup, and they go in a later pull request.
+- **Adjusted by ear:** Bass boosted sounded almost like the original, so its boost now reaches 180 Hz instead of 100.
+- **Postponed:** the rest of the final preset values. Sebastián tunes them by ear with the popup, and they go in a later pull request.
 - **Done when:** every control is heard as it moves, and the six presets sound clearly different.
 
 ### T-07. Custom presets
