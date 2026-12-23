@@ -2,7 +2,7 @@ import { EffectEngine } from "@/audio/effect-engine";
 import type { EffectSettings } from "@/core/effect-settings";
 
 export class PlayerEffect {
-  readonly #settings: EffectSettings;
+  #settings: EffectSettings;
   readonly #context = new AudioContext({ latencyHint: "interactive" });
   readonly #engine: EffectEngine;
   readonly #sources = new WeakMap<HTMLVideoElement, MediaElementAudioSourceNode>();
@@ -14,6 +14,10 @@ export class PlayerEffect {
     this.#engine = new EffectEngine(this.#context, settings);
   }
 
+  get isEnabled(): boolean {
+    return this.#enabled;
+  }
+
   async toggle(video: HTMLVideoElement): Promise<boolean> {
     if (this.#enabled) {
       this.#disable(video);
@@ -21,6 +25,12 @@ export class PlayerEffect {
       await this.#enable(video);
     }
     return this.#enabled;
+  }
+
+  update(settings: EffectSettings, video: HTMLVideoElement | null): void {
+    this.#settings = settings;
+    this.#engine.update(settings);
+    if (video) this.applySpeed(video);
   }
 
   async follow(video: HTMLVideoElement): Promise<void> {
