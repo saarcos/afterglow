@@ -20,9 +20,48 @@ legend {
   gap: 6px;
 }
 
-.presets [aria-pressed="true"] {
+.preset[aria-pressed="true"] {
   background: #222;
   color: white;
+}
+
+.custom-presets ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.custom-presets li,
+.preset-name,
+.confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.custom-presets li {
+  margin-bottom: 6px;
+}
+
+.custom-presets .preset {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.custom-presets p {
+  flex-basis: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.preset-name {
+  flex: 1;
+}
+
+.preset-name input {
+  flex: 1;
+  min-width: 0;
 }
 
 .parameter {
