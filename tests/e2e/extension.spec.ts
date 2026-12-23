@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import {
+  DAYCORE,
   expectPopupStatus,
   launchChrome,
   NIGHTCORE,
@@ -8,6 +9,7 @@ import {
   ORIGINAL,
   play,
   PLAYER_URL,
+  pressToggleWithoutUserGesture,
   SLOWED,
   speed,
   test,
@@ -71,13 +73,7 @@ test("changes preset while the video plays", async ({ player, pageErrors }) => {
 
 test("answers a shortcut pressed before the settings have loaded", async ({ chrome }) => {
   const page = await chrome.newPage();
-  await page.addInitScript(() => {
-    document.addEventListener("DOMContentLoaded", () => {
-      document.body.dispatchEvent(
-        new KeyboardEvent("keydown", { code: "KeyA", altKey: true, bubbles: true }),
-      );
-    });
-  });
+  await pressToggleWithoutUserGesture(page);
   await page.goto(PLAYER_URL);
   await play(page);
   await expect.poll(() => speed(page)).toEqual(SLOWED);
@@ -146,39 +142,57 @@ test("keeps the settings after restarting Chrome", async ({}, testInfo) => {
   await after.close();
 });
 
-test("shares the settings and the switch with other open tabs", async ({
-  chrome,
-  player,
-  pageErrors,
-}) => {
+test("keeps the effect of each tab independent", async ({ chrome, player, pageErrors }) => {
   const other = await openPlayer(chrome);
   await play(other);
 
   await player.bringToFront();
   await player.keyboard.press("Alt+KeyA");
-  await expect.poll(() => speed(other)).toEqual(SLOWED);
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
   await player.keyboard.press("Alt+KeyS");
-  await expect.poll(() => speed(other)).toEqual(NIGHTCORE);
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
+  const popup = await openPopup(chrome);
+  await expectPopupStatus(popup, other, "The effect is off.");
+  expect(await speed(other)).toEqual(ORIGINAL);
 
-  await other.bringToFront();
   await other.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(other)).toEqual(NIGHTCORE);
+  await other.keyboard.press("Alt+KeyS");
+  await expect.poll(() => speed(other)).toEqual(DAYCORE);
+  await expectPopupStatus(popup, player, "The effect is on.");
+  expect(await speed(player)).toEqual(NIGHTCORE);
+
+  await player.keyboard.press("Alt+KeyA");
   await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+  expect(await speed(other)).toEqual(DAYCORE);
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
   expect(pageErrors).toEqual([]);
 });
 
-test("turns on the other tabs again after every page has reloaded", async ({ chrome, player }) => {
-  const other = await openPlayer(chrome);
-  await play(other);
-  await other.keyboard.press("Alt+KeyA");
+test("still switches the effect in a tab left open while the extension reloads", async ({
+  chrome,
+  player,
+  pageErrors,
+}) => {
+  await player.keyboard.press("Alt+KeyA");
   await expect.poll(() => speed(player)).toEqual(SLOWED);
 
-  await player.reload();
-  await other.reload();
-  await play(player);
-  await play(other);
+  const popup = await openPopup(chrome);
+  const popupClosed = popup.waitForEvent("close");
+  const reloadThatClosesThePopup = popup.evaluate(() => {
+    globalThis.chrome.runtime.reload();
+  });
+  await Promise.allSettled([reloadThatClosesThePopup]);
+  await popupClosed;
+
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: off");
   expect(await speed(player)).toEqual(ORIGINAL);
-  await other.keyboard.press("Alt+KeyA");
-  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: on");
+  expect(await speed(player)).toEqual(SLOWED);
+  expect(pageErrors).toEqual([]);
 });
 
 test("shows the page status in the popup", async ({ chrome, player }) => {
@@ -223,7 +237,7 @@ for (const damaged of ["broken", 7, null, { playbackRate: "fast", reverb: [] }])
   }) => {
     const popup = await openPopup(chrome);
     await popup.evaluate(
-      (settings) => globalThis.chrome.storage.local.set({ settings, lastSwitch: "broken" }),
+      (settings) => globalThis.chrome.storage.local.set({ settings }),
       damaged,
     );
     await player.bringToFront();
@@ -343,7 +357,7 @@ test("keeps working in the miniplayer", async ({ player, pageErrors }) => {
   expect(pageErrors).toEqual([]);
 });
 
-test("keeps the speed chosen on YouTube when another setting is saved", async ({
+test("keeps the speed chosen on YouTube when another setting changes", async ({
   chrome,
   player,
 }) => {
@@ -352,8 +366,7 @@ test("keeps the speed chosen on YouTube when another setting is saved", async ({
   await chooseSpeed(player, 1.5);
 
   const popup = await openPopup(chrome);
-  await popup.evaluate(() =>
-    globalThis.chrome.storage.local.set({ settings: { playbackRate: 0.85, keepPitch: true } }),
-  );
+  await expectPopupStatus(popup, player, "The effect is on.");
+  await popup.getByRole("checkbox", { name: "Keep original pitch" }).check();
   await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: true });
 });

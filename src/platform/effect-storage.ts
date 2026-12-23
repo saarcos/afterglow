@@ -4,7 +4,6 @@ import { restoreSettings, type Preset } from "@/core/presets";
 
 const SETTINGS_KEY = "settings";
 const CUSTOM_PRESETS_KEY = "customPresets";
-const LAST_SWITCH_KEY = "lastSwitch";
 
 export async function loadSettings(): Promise<EffectSettings> {
   const saved = await chrome.storage.local.get(SETTINGS_KEY);
@@ -33,19 +32,6 @@ export async function saveCustomPresets(presets: readonly Preset[]): Promise<voi
 export function onCustomPresetsSaved(listener: (presets: readonly Preset[]) => void): void {
   onStored(CUSTOM_PRESETS_KEY, (saved) => {
     listener(restoreCustomPresets(saved));
-  });
-}
-
-export async function shareSwitch(enabled: boolean): Promise<void> {
-  await chrome.storage.local.set({
-    [LAST_SWITCH_KEY]: { enabled, id: crypto.randomUUID() },
-  });
-}
-
-export function onSwitchShared(listener: (enabled: boolean) => void): void {
-  onStored(LAST_SWITCH_KEY, (saved) => {
-    if (typeof saved !== "object" || saved === null || !("enabled" in saved)) return;
-    if (typeof saved.enabled === "boolean") listener(saved.enabled);
   });
 }
 

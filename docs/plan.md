@@ -78,9 +78,10 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **Achieves:** settings that survive closing Chrome, and a popup that can talk to the page.
 - **Includes:** the `platform` layer, the last setting in `chrome.storage` and the page's status: no video, audio not activated yet, on or off.
 - **New permission:** `storage`.
-- **Keep in mind:** there may be several YouTube tabs open, and turning the effect on in one does not activate the audio of the others. T-06 measured that a click in the popup does activate the active tab, because Chrome passes it along with the message.
+- **Keep in mind:** there may be several YouTube tabs open, and each one controls its own effect. T-06 measured that a click in the popup does activate the active tab, because Chrome passes it along with the message.
 - **Decisions (2026-12-23):**
-  - All YouTube tabs share the settings, and turning the effect on or off reaches every open tab.
+  - Changed after using it: each tab is independent. Turning the effect on or changing a setting never reaches another tab. At first, all tabs shared both.
+  - The last settings are the starting point of every tab, until the effect is turned on or changed in it. From then on, the tab keeps its own until it reloads.
   - A page always starts with the effect off when it loads. Moving to another video without reloading keeps it on.
 - **New dependency:** `@types/chrome`, for development only.
 - **Done when:** the setting is restored after reloading and after restarting Chrome, and damaged data breaks nothing.

@@ -68,7 +68,7 @@ The drawing at the top of the popup is a graph of the settings. It does not list
 
 ## Chrome's rules
 
-- Audio can only start after a click or a key press. The shortcut does that job, and so does the switch in the popup: Chrome passes the click along with the message to the active tab. The other open tabs find out through the saved data, which carries no click. There the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
+- Audio can only start after a click or a key press. The shortcut does that job, and so does the switch in the popup: Chrome passes the click along with the message to the active tab. If the effect is on but the page has not been clicked yet, the video keeps its normal sound and speed until it is. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
 - A `<video>` is connected to the chain once and never goes back to its normal output. Turning the effect off means using the chain's original path.
 
 ## Ads, live streams and YouTube's speed menu
