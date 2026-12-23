@@ -11,6 +11,8 @@ Extensión de Chrome que aplica efectos de audio en vivo a YouTube.
 
 1. Lee `docs/standards.md` completo y el ticket que toca en `docs/plan.md`.
 2. Trabaja solo ese ticket. No empieces una fase si la decisión que la abre sigue pendiente.
+3. Explícale a Sebastián qué se consigue, la arquitectura, los matices y las decisiones que necesitas de él, como indica la sección 5 de los estándares.
+4. Crea una rama desde `main`: `feature/`, `fix/`, `docs/` o `chore/`. Nunca hagas push directo a `main`.
 
 ## Comandos
 

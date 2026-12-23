@@ -73,13 +73,50 @@ La explicación de los conceptos va en `docs/audio.md`, no en el código.
 - Un test que falla no se borra, no se salta y no se le suben los márgenes para que pase.
 - Que algo suene bien solo lo decide Sebastián, escuchándolo en YouTube.
 
-## 5. Forma de trabajo del agente
+## 5. Forma de trabajo
 
-1. Trabaja un ticket a la vez, en su propia rama y con un pull request. No adelantes trabajo de otros tickets.
+### Al empezar un ticket
+
+Cada ticket arranca en un thread nuevo. Antes de escribir código, el agente lee el ticket y el código que toca, y le explica a Sebastián, sin jerga:
+
+1. **Qué se consigue** y cómo se nota al usar la extensión.
+2. **Cómo encaja en la arquitectura:** qué piezas cambian, cuáles son nuevas y cómo pasa la información entre ellas. Con un diagrama si hay más de dos piezas.
+3. **Los matices:** qué puede salir mal, qué límites pone Chrome o YouTube y qué alternativas se descartaron.
+4. **Las decisiones que necesita de él**, con alternativas, pros, contras y una recomendación.
+
+Si hay una decisión que cambia el resultado, espera la respuesta antes de construir esa parte. Si no hay ninguna, lo dice y continúa. Las decisiones sencillas las toma el agente y las menciona.
+
+### Durante el ticket
+
+1. Trabaja solo ese ticket. No adelantes trabajo de otros.
 2. Si el código existente incumple una regla, no lo copies. Corrígelo si está en tu ticket y, si no, infórmalo.
 3. Si una API no se comporta como dice el plan, dilo y propón un cambio. No lo rodees en silencio.
-4. Las decisiones con matices se plantean a Sebastián con alternativas y una recomendación. Las sencillas se toman y se mencionan al cerrar.
-5. Al cerrar un ticket, entrega:
-   - qué cambió y cómo probarlo a mano;
-   - qué quedó sin comprobar;
-   - el concepto nuevo, en pocas frases y sin jerga, con los archivos donde verlo. Si es de audio, se agrega a `docs/audio.md`.
+
+### Ramas
+
+Nadie hace push directo a `main`. Cada rama sale de `main` actualizado y resuelve una sola cosa.
+
+| Prefijo | Uso | Ejemplo |
+|---|---|---|
+| `feature/` | Un ticket del plan | `feature/t-02-settings-and-presets` |
+| `fix/` | Un error. Lleva el número del issue si existe | `fix/12-silent-after-ad` |
+| `docs/` | Solo documentación | `docs/audio-guide` |
+| `chore/` | Herramientas, CI o dependencias | `chore/update-playwright` |
+
+Nombres en inglés, en minúsculas y con guiones.
+
+### Pull requests
+
+1. Título en inglés y en imperativo, con el ticket al inicio si lo hay: `T-02: Define settings and presets`.
+2. Descripción en español, con la plantilla del repositorio.
+3. CI en verde antes de pedir la revisión. Un fallo se arregla en el código, nunca saltando el test o la regla.
+4. Sebastián revisa y decide el merge. Se usa *squash*, para que cada ticket quede como un solo commit en `main`.
+5. El mismo pull request actualiza el estado del ticket en `docs/plan.md`.
+
+### Al cerrar un ticket
+
+El agente entrega:
+
+- qué cambió y cómo probarlo a mano;
+- qué quedó sin comprobar;
+- el concepto nuevo, en pocas frases y sin jerga, con los archivos donde verlo. Si es de audio, se agrega a `docs/audio.md`.
