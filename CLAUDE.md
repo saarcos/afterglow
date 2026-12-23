@@ -32,3 +32,4 @@ A Chrome extension that applies audio effects to YouTube in real time.
 - No dependency or permission is added without asking Sebastián. Approved ones are installed with `npm install --save-exact`.
 - Sebastián wants to understand what is being built. Close every ticket with the explanation that section 5 of the standards asks for.
 - Everything in the repository is in English: code, docs, commits, issues and pull requests.
+- Pull request descriptions never link to a Claude session or thread.

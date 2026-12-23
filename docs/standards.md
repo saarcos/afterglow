@@ -108,7 +108,7 @@ Names are in lowercase and use hyphens.
 ### Pull requests
 
 1. The title is in the imperative and starts with the ticket if there is one: `T-02: Define settings and presets`.
-2. The description uses the repository's template.
+2. The description uses the repository's template. It never links to a Claude session or thread, not even in the attribution lines.
 3. CI is green before asking for review. A failure is fixed in the code, never by skipping the test or the rule.
 4. Sebastián reviews and decides the merge. It is a *squash* merge, so each ticket becomes a single commit on `main`.
 5. The same pull request updates the ticket's status in `docs/plan.md`.
