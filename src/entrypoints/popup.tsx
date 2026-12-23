@@ -11,9 +11,10 @@ import {
   saveSettings,
 } from "@/platform/effect-storage";
 import { sendToActivePage } from "@/platform/page-messages";
-import { CustomPresets } from "@/ui/custom-presets";
+import { CONTROL_HINTS, type ControlName } from "@/ui/control-hints";
 import { EffectControls } from "@/ui/effect-controls";
-import { EffectSwitch } from "@/ui/effect-switch";
+import { PopupHeader } from "@/ui/popup-header";
+import { PresetBar } from "@/ui/preset-bar";
 import { PresetPicker } from "@/ui/preset-picker";
 
 const STATUS_TEXT: Record<PageStatus, string> = {
@@ -25,7 +26,9 @@ const STATUS_TEXT: Record<PageStatus, string> = {
 };
 const UNREACHABLE_TEXT = "Open a YouTube video. If it is already open, reload the page.";
 const START_FAILURE = "Afterglow could not start. Close the popup and open it again.";
-const SAVE_FAILURE = "Afterglow could not save the change. Close the popup and open it again.";
+const SAVE_FAILURE = "Could not save the change. Close the popup and open it again.";
+const SHORTCUTS = "On the page: Alt+A turns it on or off, Alt+S changes the preset.";
+const UNSAVED_NAME = "Your own mix";
 const SWITCH_FAILURE = "Afterglow could not reach the page. Reload it.";
 
 interface PopupProps {
@@ -38,6 +41,7 @@ function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupPr
   const [settings, setSettings] = useState(initialSettings);
   const [customPresets, setCustomPresets] = useState(initialCustomPresets);
   const [status, setStatus] = useState(initialStatus);
+  const [pointedControl, setPointedControl] = useState<ControlName>("reverb");
   const [failure, setFailure] = useState<string>();
 
   const reportFailure = (message: string) => (error: unknown) => {
@@ -62,18 +66,35 @@ function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupPr
 
   return (
     <>
-      <EffectSwitch
+      <PopupHeader
+        settings={settings}
         enabled={hasVideo && status !== "off"}
-        disabled={!hasVideo}
-        onChange={switchEffect}
+        hasVideo={hasVideo}
+        status={status ? STATUS_TEXT[status] : UNREACHABLE_TEXT}
+        isStatusProblem={status !== "on" && status !== "off"}
+        presetName={selected?.name ?? UNSAVED_NAME}
+        controlHint={CONTROL_HINTS[pointedControl]}
+        onSwitch={switchEffect}
       />
-      <p role="status">{status ? STATUS_TEXT[status] : UNREACHABLE_TEXT}</p>
-      {failure && <p role="alert">{failure}</p>}
-      <PresetPicker selected={selected} onSelect={changeSettings} />
-      <CustomPresets
-        presets={customPresets}
+      <PresetPicker
+        label="Presets"
+        className="built-in-presets"
+        presets={listPresets([])}
         selected={selected}
         onSelect={changeSettings}
+      />
+      {customPresets.length > 0 && (
+        <PresetPicker
+          label="Your presets"
+          className="custom-presets"
+          presets={customPresets}
+          selected={selected}
+          onSelect={changeSettings}
+        />
+      )}
+      <PresetBar
+        customPresets={customPresets}
+        selected={selected}
         onSave={(name) => {
           changeCustomPresets(storePreset(customPresets, { name, settings }));
         }}
@@ -84,8 +105,12 @@ function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupPr
           changeCustomPresets(deletePreset(customPresets, preset));
         }}
       />
-      <EffectControls settings={settings} onChange={changeSettings} />
-      <p>On the page, Alt+A turns the effect on or off and Alt+S changes the preset.</p>
+      <EffectControls
+        settings={settings}
+        onChange={changeSettings}
+        onPoint={setPointedControl}
+      />
+      {failure ? <p role="alert">{failure}</p> : <p className="shortcuts">{SHORTCUTS}</p>}
     </>
   );
 }

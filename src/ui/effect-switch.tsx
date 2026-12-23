@@ -6,17 +6,16 @@ interface EffectSwitchProps {
 
 export function EffectSwitch({ enabled, disabled, onChange }: EffectSwitchProps) {
   return (
-    <label>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={enabled}
-        disabled={disabled}
-        onChange={({ target }) => {
-          onChange(target.checked);
-        }}
-      />
-      Effect
-    </label>
+    <input
+      type="checkbox"
+      role="switch"
+      className="effect-switch"
+      aria-label="Effect"
+      checked={enabled}
+      disabled={disabled}
+      onChange={({ target }) => {
+        onChange(target.checked);
+      }}
+    />
   );
 }

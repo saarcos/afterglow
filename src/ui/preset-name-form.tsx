@@ -47,7 +47,7 @@ export function PresetNameForm({
           setProblem(undefined);
         }}
       />
-      <button type="submit">{submitLabel}</button>
+      <button type="submit" className="primary">{submitLabel}</button>
       {children}
       {problem !== undefined && <p role="alert">{problem}</p>}
     </form>

@@ -13,15 +13,15 @@ import {
 } from "./extension-fixture";
 
 const SLIDERS = [
-  ["Speed", "Speed", "playbackRate"],
-  ["Bass", "Boost", "gainDb"],
-  ["Bass", "Below", "frequencyHz"],
-  ["Reverb", "Mix", "mix"],
-  ["Reverb", "Tail", "tailSeconds"],
-  ["Reverb", "Pre-delay", "preDelaySeconds"],
-  ["Reverb", "Brightness", "brightnessHz"],
-  ["Output", "Treble cutoff", "cutoffHz"],
-  ["Output", "Volume", "outputGainDb"],
+  ["Speed", "playbackRate"],
+  ["Bass", "gainDb"],
+  ["Below", "frequencyHz"],
+  ["Treble", "cutoffHz"],
+  ["Volume", "outputGainDb"],
+  ["Reverb", "mix"],
+  ["Tail", "tailSeconds"],
+  ["Pre-delay", "preDelaySeconds"],
+  ["Brightness", "brightnessHz"],
 ] as const;
 
 async function openPopupOver(chrome: BrowserContext, player: Page): Promise<Page> {
@@ -30,8 +30,8 @@ async function openPopupOver(chrome: BrowserContext, player: Page): Promise<Page
   return popup;
 }
 
-function getSlider(popup: Page, group: string, name: string) {
-  return popup.getByRole("group", { name: group }).getByRole("slider", { name });
+function getSlider(popup: Page, name: string) {
+  return popup.getByRole("slider", { name, exact: true });
 }
 
 function readSavedSettings(popup: Page): Promise<string> {
@@ -75,11 +75,11 @@ test("applies every preset while the video plays", async ({ chrome, player, page
   expect(pageErrors).toEqual([]);
 });
 
-for (const [group, name, field] of SLIDERS) {
-  test(`saves the ${group} control ${name} as it moves`, async ({ chrome, player }) => {
+for (const [name, field] of SLIDERS) {
+  test(`saves the control ${name} as it moves`, async ({ chrome, player }) => {
     const popup = await openPopupOver(chrome, player);
     await popup.getByRole("button", { name: "Slowed + reverb" }).click();
-    const slider = getSlider(popup, group, name);
+    const slider = getSlider(popup, name);
     const textBefore = await slider.getAttribute("aria-valuetext");
     const saved = async () =>
       new RegExp(`"${field}":([^,}]+)`).exec(await readSavedSettings(popup))?.[1];
@@ -96,6 +96,48 @@ for (const [group, name, field] of SLIDERS) {
   });
 }
 
+test("returns a control to its neutral value with a double click", async ({ chrome, player }) => {
+  const popup = await openPopupOver(chrome, player);
+  await popup.getByRole("button", { name: "Slowed + reverb" }).click();
+  await getSlider(popup, "Bass").dblclick();
+  await expect(getSlider(popup, "Bass")).toHaveAttribute("aria-valuetext", "0 dB");
+  await expect.poll(() => readSavedSettings(popup)).toContain('"gainDb":0');
+});
+
+test("explains the control under the pointer while the effect is on", async ({
+  chrome,
+  player,
+}) => {
+  const popup = await openPopupOver(chrome, player);
+  await getSlider(popup, "Tail").hover();
+  await expect(popup.getByText("Effect off: you hear the original song.")).toBeVisible();
+
+  await popup.getByRole("switch", { name: "Effect" }).click();
+  await getSlider(popup, "Speed").hover();
+  await expect(popup.getByText("the sun climbs as the song gets faster")).toBeVisible();
+  await getSlider(popup, "Volume").focus();
+  await expect(popup.getByText("how loud everything comes out")).toBeVisible();
+});
+
+test("fits in the height that Chrome gives a popup", async ({ chrome, player }) => {
+  const popup = await openPopupOver(chrome, player);
+  await popup.evaluate(async (settings) => {
+    const customPresets = Array.from({ length: 12 }, (_, index) => ({
+      name: `A preset with a very long name ${index}`,
+      settings: { ...settings, playbackRate: 0.6 + index / 100 },
+    }));
+    await globalThis.chrome.storage.local.set({ customPresets });
+  }, BUILT_IN_PRESETS.slowedReverb.settings);
+  await expectPopupStatus(popup, player, "The effect is off.");
+
+  const size = await popup.evaluate(() => ({
+    width: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    height: document.body.offsetHeight,
+  }));
+  expect(size.width).toBe(0);
+  expect(size.height).toBeLessThanOrEqual(600);
+});
+
 test("changes the speed and the pitch of the playing video", async ({ chrome, player }) => {
   const popup = await openPopupOver(chrome, player);
   await popup.getByRole("switch", { name: "Effect" }).click();
@@ -103,7 +145,7 @@ test("changes the speed and the pitch of the playing video", async ({ chrome, pl
   await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
 
   for (let step = 0; step < 10; step += 1) {
-    await getSlider(popup, "Speed", "Speed").press("ArrowRight");
+    await getSlider(popup, "Speed").press("ArrowRight");
   }
   await popup.getByRole("checkbox", { name: "Keep original pitch" }).check();
   await expect.poll(() => speed(player)).toEqual({ rate: 1.35, keepsPitch: true });
@@ -112,13 +154,13 @@ test("changes the speed and the pitch of the playing video", async ({ chrome, pl
 test("disables the controls that cannot be heard", async ({ chrome, player }) => {
   const popup = await openPopupOver(chrome, player);
   await popup.getByRole("button", { name: "Original" }).click();
-  await expect(getSlider(popup, "Bass", "Below")).toBeDisabled();
-  await expect(getSlider(popup, "Reverb", "Tail")).toBeDisabled();
+  await expect(getSlider(popup, "Below")).toBeDisabled();
+  await expect(getSlider(popup, "Tail")).toBeDisabled();
 
-  await getSlider(popup, "Bass", "Boost").press("ArrowRight");
-  await getSlider(popup, "Reverb", "Mix").press("ArrowRight");
-  await expect(getSlider(popup, "Bass", "Below")).toBeEnabled();
-  await expect(getSlider(popup, "Reverb", "Tail")).toBeEnabled();
+  await getSlider(popup, "Bass").press("ArrowRight");
+  await getSlider(popup, "Reverb").press("ArrowRight");
+  await expect(getSlider(popup, "Below")).toBeEnabled();
+  await expect(getSlider(popup, "Tail")).toBeEnabled();
 });
 
 test("keeps the settings available without a video", async ({ chrome, player }) => {

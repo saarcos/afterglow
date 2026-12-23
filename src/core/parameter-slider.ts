@@ -32,7 +32,9 @@ export function formatParameter(value: number, parameter: NumericParameter): str
     case "dB":
       return `${value > 0 ? "+" : ""}${Number(value.toFixed(1))} dB`;
     case "Hz":
-      return `${Math.round(value).toLocaleString("en-US")} Hz`;
+      return value < 999.5
+        ? `${Math.round(value)} Hz`
+        : `${Number((value / 1000).toPrecision(3))} kHz`;
     case "s":
       return parameter.max < 1 ? `${Math.round(value * 1000)} ms` : `${value.toFixed(1)} s`;
     case "ratio":
