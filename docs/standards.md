@@ -1,85 +1,122 @@
-# Estándares
+# Standards
 
-Cada regla evita un problema concreto. Si un cambio necesita romper una, el agente se detiene y lo consulta con Sebastián.
+Each rule prevents a specific problem. If a change needs to break one, the agent stops and asks Sebastián.
 
-## 1. Capas y carpetas
+## 1. Layers and folders
 
 ```
 src/
-├── core/          datos y cálculo puro: parámetros, rangos, presets, respuesta de la reverb
-├── audio/         motor de efectos. Solo usa Web Audio API
-├── youtube/       lo que toca la página: el video, el atajo, los avisos
-├── platform/      único lugar con chrome.* (desde la fase 2)
-├── ui/            componentes de React (desde la fase 3)
-└── entrypoints/   arranque: crea las piezas y las conecta
+├── core/          data and pure calculation: parameters, ranges, presets, reverb response
+├── audio/         effect engine. Uses only the Web Audio API
+├── youtube/       what touches the page: the video, the shortcut, the notices
+├── platform/      the only place with chrome.* (from phase 3)
+├── ui/            React components (from phase 3)
+└── entrypoints/   startup: creates the pieces and connects them
 tests/
-├── unit/          core y funciones puras
-└── e2e/           motor y extensión en Chromium real
+├── unit/          core and pure functions
+└── e2e/           engine and extension in real Chromium
 ```
 
-| Capa | Puede importar |
+| Layer | May import |
 |---|---|
-| `core` | Nada de otras capas |
+| `core` | Nothing from other layers |
 | `audio` | `core` |
 | `youtube` | `core`, `audio` |
 | `platform` | `core` |
 | `ui` | `core` |
-| `entrypoints` | Todas. Solo conecta piezas |
+| `entrypoints` | All of them. It only connects pieces |
 
-ESLint comprueba esta tabla. `core`, `audio` y `ui` son lo que reutilizará la versión web, por eso no conocen ni YouTube ni Chrome.
+ESLint checks this table. `core`, `audio` and `ui` are what the web version will reuse, so they know nothing about YouTube or Chrome.
 
-Una carpeta se crea cuando un ticket la necesita, no antes.
+A folder is created when a ticket needs it, not before.
 
-## 2. Reglas de arquitectura
+## 2. Architecture rules
 
-| # | Regla | Antipatrón que evita |
+| # | Rule | Antipattern it prevents |
 |---|---|---|
-| A1 | `audio` recibe un `BaseAudioContext`. No crea contextos ni busca elementos en la página | Un motor que no sirve para exportar archivos en la web |
-| A2 | Los valores por defecto, rangos, unidades y presets se definen una sola vez, en `core` | El motor y el popup con números distintos |
-| A3 | Un valor que se oye se cambia con una rampa (`setTargetAtTime` o similar), nunca asignando `.value` en vivo | Chasquidos al mover un control |
-| A4 | Un `<video>` se conecta al audio en un único lugar, que recuerda cuáles ya conectó | El error de Chrome al conectar dos veces |
-| A5 | No se conecta un `<video>` hasta que el `AudioContext` esté activo | Un video que se queda mudo |
-| A6 | Un video conectado no se desconecta. Apagar el efecto es pasar al camino original | Silencio, porque Chrome no devuelve el audio a su salida normal |
-| A7 | Los cambios de video se detectan con eventos (`playing`, `ratechange`). Sin `setInterval` ni esperas fijas | Sondeos que gastan batería y fallan según la velocidad del equipo |
-| A8 | Toda la salida procesada pasa por el limitador | Distorsión al sumar efectos |
-| A9 | Los mensajes entre popup y página son una unión discriminada en un solo archivo y se validan al recibirlos | Mensajes de texto libre y `any` |
-| A10 | Lo que se lee de `chrome.storage` se valida y se completa con los valores por defecto | Un ajuste viejo que rompe la extensión |
-| A11 | Todo error se maneja con un efecto visible o se propaga. No hay `catch` vacíos | Fallas que nadie ve |
-| A12 | Sin red ni datos recolectados. Permisos: solo los que use el ticket actual | Una revisión difícil en la Chrome Web Store |
+| A1 | `audio` receives a `BaseAudioContext`. It does not create contexts or look for elements on the page | An engine that cannot export files on the web |
+| A2 | Defaults, ranges, units and presets are defined once, in `core` | An engine and a popup with different numbers |
+| A3 | A value that can be heard changes with a ramp (`setTargetAtTime` or similar), never by assigning `.value` live | Clicks when moving a control |
+| A4 | A `<video>` is connected to the audio in a single place, which remembers the ones already connected | Chrome's error when connecting twice |
+| A5 | A `<video>` is not connected until the `AudioContext` is running | A video that goes silent |
+| A6 | A connected video is never disconnected. Turning the effect off means switching to the original path | Silence, because Chrome does not return the audio to its normal output |
+| A7 | Video changes are detected with events (`playing`, `ratechange`). No `setInterval` or fixed waits | Polling that drains the battery and fails depending on the computer's speed |
+| A8 | All processed output goes through the limiter | Distortion when effects add up |
+| A9 | Messages between popup and page are a discriminated union in a single file and are validated on arrival | Free-text messages and `any` |
+| A10 | What is read from `chrome.storage` is validated and completed with the defaults | An old setting that breaks the extension |
+| A11 | Every error is handled with a visible effect or propagated. No empty `catch` | Failures nobody sees |
+| A12 | No network and no data collection. Permissions: only those the current ticket uses | A difficult Chrome Web Store review |
 
-Además:
+Also:
 
-- Una abstracción aparece con su segundo uso real, no por si acaso.
-- Los nombres dicen unidad cuando la hay: `gainDb`, `tailSeconds`, `frequencyHz`.
-- El código y los nombres van en inglés. La documentación va en español.
+- An abstraction appears with its second real use, not just in case.
+- Names include the unit when there is one: `gainDb`, `tailSeconds`, `frequencyHz`.
+- Everything in the repository is in English: code, docs, commits, issues and pull requests.
 
-## 3. Comentarios
+## 3. Comments
 
-El código no lleva comentarios. Se permite uno solo cuando el motivo no cabe en un nombre, un tipo o un test:
+Code has no comments. One is allowed only when the reason does not fit in a name, a type or a test:
 
-- La URL de un documento externo que explica una llamada.
-- El enlace a un bug de Chrome o de una dependencia que obliga a una solución rara.
+- The URL of an external document that explains a call.
+- The link to a bug in Chrome or a dependency that forces an odd solution.
 
-Un comentario no justifica dejar algo sin arreglar. Si el código está mal, se arregla o se informa a Sebastián. ESLint rechaza `TODO`, `FIXME`, `HACK`, `@ts-ignore` y `eslint-disable`.
+A comment does not justify leaving something broken. If the code is wrong, it is fixed or reported to Sebastián. ESLint rejects `TODO`, `FIXME`, `HACK`, `@ts-ignore` and `eslint-disable`.
 
-La explicación de los conceptos va en `docs/audio.md`, no en el código.
+Concepts are explained in `docs/audio.md`, not in the code.
 
 ## 4. Tests
 
-- `core` se prueba con tests unitarios escritos junto con el código.
-- El motor se prueba midiendo el sonido que produce con `OfflineAudioContext`: volumen máximo, graves, cola de reverb y ausencia de saltos. No se prueban los nodos internos.
-- La extensión se prueba sobre una página propia que imita al reproductor. No se depende de YouTube en los tests.
-- Un bug se reproduce con un test antes de corregirlo.
-- Un test que falla no se borra, no se salta y no se le suben los márgenes para que pase.
-- Que algo suene bien solo lo decide Sebastián, escuchándolo en YouTube.
+- `core` has unit tests written together with the code.
+- The engine is tested by measuring the sound it produces with `OfflineAudioContext`: peak volume, bass, reverb tail and absence of jumps. Internal nodes are not tested.
+- The extension is tested on our own page that imitates the player. Tests do not depend on YouTube.
+- A bug is reproduced with a test before it is fixed.
+- A failing test is not deleted or skipped, and its margins are not loosened to make it pass.
+- Only Sebastián decides whether something sounds good, by listening to it on YouTube.
 
-## 5. Forma de trabajo del agente
+## 5. Way of working
 
-1. Trabaja un ticket a la vez, en su propia rama y con un pull request. No adelantes trabajo de otros tickets.
-2. Si el código existente incumple una regla, no lo copies. Corrígelo si está en tu ticket y, si no, infórmalo.
-3. Si una API no se comporta como dice el plan, dilo y propón un cambio. No lo rodees en silencio.
-4. Las decisiones con matices se plantean a Sebastián con alternativas y una recomendación. Las sencillas se toman y se mencionan al cerrar.
-5. Al cerrar un ticket, entrega:
-   - qué cambió y cómo probarlo a mano;
-   - qué quedó sin comprobar;
-   - el concepto nuevo, en pocas frases y sin jerga, con los archivos donde verlo. Si es de audio, se agrega a `docs/audio.md`.
+### Starting a ticket
+
+Each ticket starts in a new thread. Before writing code, the agent reads the ticket and the code it touches, and explains to Sebastián, in Spanish and without jargon:
+
+1. **What it achieves** and how it shows when using the extension.
+2. **How it fits the architecture:** which pieces change, which are new and how information moves between them. With a diagram if there are more than two pieces.
+3. **The nuances:** what can go wrong, what limits Chrome or YouTube impose and which alternatives were ruled out.
+4. **The decisions it needs from Sebastián**, with alternatives, pros, cons and a recommendation.
+
+If a decision changes the result, the agent waits for the answer before building that part. If there is none, it says so and continues. The agent makes the simple decisions and mentions them.
+
+### During the ticket
+
+1. Work on that ticket only. Do not get ahead on others.
+2. If existing code breaks a rule, do not copy it. Fix it if it belongs to your ticket; otherwise, report it.
+3. If an API does not behave as the plan says, say so and propose a change. Do not work around it silently.
+
+### Branches
+
+Nobody pushes directly to `main`. Each branch starts from an up-to-date `main` and solves one thing.
+
+| Prefix | Use | Example |
+|---|---|---|
+| `feature/` | A ticket from the plan | `feature/t-02-settings-and-presets` |
+| `fix/` | A bug. Includes the issue number if there is one | `fix/12-silent-after-ad` |
+| `docs/` | Documentation only | `docs/audio-guide` |
+| `chore/` | Tooling, CI or dependencies | `chore/update-playwright` |
+
+Names are in lowercase and use hyphens.
+
+### Pull requests
+
+1. The title is in the imperative and starts with the ticket if there is one: `T-02: Define settings and presets`.
+2. The description uses the repository's template. It never links to a Claude session or thread, not even in the attribution lines.
+3. CI is green before asking for review. A failure is fixed in the code, never by skipping the test or the rule.
+4. Sebastián reviews and decides the merge. It is a *squash* merge, so each ticket becomes a single commit on `main`.
+5. The same pull request updates the ticket's status in `docs/plan.md`.
+
+### Closing a ticket
+
+The agent delivers:
+
+- what changed and how to try it by hand;
+- what was not verified;
+- the new concept, in a few sentences and without jargon, with the files where it can be seen. If it is about audio, it is added to `docs/audio.md`.
