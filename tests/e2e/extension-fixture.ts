@@ -70,6 +70,16 @@ export async function play(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Play" }).click();
 }
 
+export async function pressToggleWithoutUserGesture(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "KeyA", altKey: true, bubbles: true }),
+      );
+    });
+  });
+}
+
 export async function openPopup(context: BrowserContext): Promise<Page> {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
@@ -111,4 +121,5 @@ export function speed(page: Page): Promise<{ rate: number; keepsPitch: boolean }
 
 export const SLOWED = { rate: 0.85, keepsPitch: false };
 export const NIGHTCORE = { rate: 1.25, keepsPitch: false };
+export const DAYCORE = { rate: 0.8, keepsPitch: false };
 export const ORIGINAL = { rate: 1, keepsPitch: true };

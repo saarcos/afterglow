@@ -1,18 +1,18 @@
-import { isPageStatus, type PageStatus } from "@/core/page-status";
+import { normalizeSettings, type EffectSettings } from "@/core/effect-settings";
+import { isPageStatus, type PageState } from "@/core/page-status";
 
 export type PageRequest =
-  | { readonly type: "status-request" }
-  | { readonly type: "switch-request"; readonly enabled: boolean };
+  | { readonly type: "state-request" }
+  | { readonly type: "switch-request"; readonly enabled: boolean }
+  | { readonly type: "settings-request"; readonly settings: EffectSettings };
 
-export type PageMessage =
-  | PageRequest
-  | { readonly type: "status"; readonly status: PageStatus };
+export type PageMessage = PageRequest | ({ readonly type: "state" } & PageState);
 
 const NO_RECEIVER = "Receiving end does not exist";
 
 export function parsePageMessage(value: unknown): PageMessage | undefined {
   if (typeof value !== "object" || value === null || !("type" in value)) return undefined;
-  if (value.type === "status-request") return { type: "status-request" };
+  if (value.type === "state-request") return { type: "state-request" };
   if (
     value.type === "switch-request" &&
     "enabled" in value &&
@@ -20,19 +20,24 @@ export function parsePageMessage(value: unknown): PageMessage | undefined {
   ) {
     return { type: "switch-request", enabled: value.enabled };
   }
-  if (value.type === "status" && "status" in value && isPageStatus(value.status)) {
-    return { type: "status", status: value.status };
+  if (!("settings" in value) || typeof value.settings !== "object" || value.settings === null) {
+    return undefined;
+  }
+  const settings = normalizeSettings(value.settings);
+  if (value.type === "settings-request") return { type: "settings-request", settings };
+  if (value.type === "state" && "status" in value && isPageStatus(value.status)) {
+    return { type: "state", status: value.status, settings };
   }
   return undefined;
 }
 
-export function answerPageRequests(answer: (request: PageRequest) => Promise<PageStatus>): void {
+export function answerPageRequests(answer: (request: PageRequest) => Promise<PageState>): void {
   chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
     const request = parsePageMessage(message);
-    if (!request || request.type === "status") return false;
+    if (!request || request.type === "state") return false;
     answer(request)
-      .then((status) => {
-        respond({ type: "status", status } satisfies PageMessage);
+      .then((state) => {
+        respond({ type: "state", ...state } satisfies PageMessage);
       })
       .catch((error: unknown) => {
         console.error("Afterglow could not answer the popup", error);
@@ -44,11 +49,11 @@ export function answerPageRequests(answer: (request: PageRequest) => Promise<Pag
 
 export async function sendToActivePage(
   request: PageRequest,
-): Promise<PageStatus | undefined> {
+): Promise<PageState | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined) return undefined;
   const answer = parsePageMessage(await sendToPage(tab.id, request));
-  return answer?.type === "status" ? answer.status : undefined;
+  return answer?.type === "state" ? answer : undefined;
 }
 
 async function sendToPage(tabId: number, message: PageRequest): Promise<unknown> {

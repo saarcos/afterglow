@@ -41,7 +41,7 @@ function readSavedSettings(popup: Page): Promise<string> {
   });
 }
 
-test("turns the effect on and off in every tab", async ({ chrome, player, pageErrors }) => {
+test("controls only the active tab", async ({ chrome, player, pageErrors }) => {
   const other = await openPlayer(chrome);
   await play(other);
   const popup = await openPopupOver(chrome, player);
@@ -51,13 +51,25 @@ test("turns the effect on and off in every tab", async ({ chrome, player, pageEr
   await expect(popup.getByRole("status")).toHaveText("The effect is on.");
   await expect(effectSwitch).toBeChecked();
   expect(await speed(player)).toEqual(SLOWED);
-  await expect.poll(() => speed(other)).toEqual(SLOWED);
+
+  await expectPopupStatus(popup, other, "The effect is off.");
+  expect(await speed(other)).toEqual(ORIGINAL);
+  await effectSwitch.click();
+  await popup.getByRole("button", { name: "Nightcore" }).click();
+  await expect.poll(() => speed(other)).toEqual(NIGHTCORE);
+
+  await expectPopupStatus(popup, player, "The effect is on.");
+  await expect(popup.getByRole("button", { name: "Slowed + reverb" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(await speed(player)).toEqual(SLOWED);
 
   await effectSwitch.click();
   await expect(popup.getByRole("status")).toHaveText("The effect is off.");
   await expect(effectSwitch).not.toBeChecked();
   expect(await speed(player)).toEqual(ORIGINAL);
-  await expect.poll(() => speed(other)).toEqual(ORIGINAL);
+  expect(await speed(other)).toEqual(NIGHTCORE);
   expect(pageErrors).toEqual([]);
 });
 

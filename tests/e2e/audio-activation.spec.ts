@@ -5,6 +5,8 @@ import {
   openPopup,
   ORIGINAL,
   play,
+  PLAYER_URL,
+  pressToggleWithoutUserGesture,
   SLOWED,
   speed,
   test,
@@ -16,17 +18,14 @@ test.use(TRACES_COUNT_AS_PAGE_CLICKS);
 
 test("waits for a click on the page before processing the audio", async ({
   chrome,
-  player,
   pageErrors,
 }) => {
-  const untouched = await openPlayer(chrome);
-  const popup = await openPopup(chrome);
-  await player.bringToFront();
-  await player.keyboard.press("Alt+KeyA");
-  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  const untouched = await chrome.newPage();
+  await pressToggleWithoutUserGesture(untouched);
+  await untouched.goto(PLAYER_URL);
 
   await expectPopupStatus(
-    popup,
+    await openPopup(chrome),
     untouched,
     "Click anywhere on the page to start the effect.",
   );

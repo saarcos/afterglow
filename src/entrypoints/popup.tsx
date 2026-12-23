@@ -29,7 +29,7 @@ const START_FAILURE = "Afterglow could not start. Close the popup and open it ag
 const SAVE_FAILURE = "Could not save the change. Close the popup and open it again.";
 const SHORTCUTS = "On the page: Alt+A turns it on or off, Alt+S changes the preset.";
 const UNSAVED_NAME = "Your own mix";
-const SWITCH_FAILURE = "Afterglow could not reach the page. Reload it.";
+const PAGE_FAILURE = "Afterglow could not reach the page. Reload it.";
 
 interface PopupProps {
   readonly initialSettings: EffectSettings;
@@ -50,6 +50,9 @@ function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupPr
   };
   const changeSettings = (changed: EffectSettings) => {
     setSettings(changed);
+    sendToActivePage({ type: "settings-request", settings: changed }).catch(
+      reportFailure(PAGE_FAILURE),
+    );
     saveSettings(changed).catch(reportFailure(SAVE_FAILURE));
   };
   const changeCustomPresets = (changed: readonly Preset[]) => {
@@ -58,8 +61,10 @@ function Popup({ initialSettings, initialCustomPresets, initialStatus }: PopupPr
   };
   const switchEffect = (enabled: boolean) => {
     sendToActivePage({ type: "switch-request", enabled })
-      .then(setStatus)
-      .catch(reportFailure(SWITCH_FAILURE));
+      .then((state) => {
+        setStatus(state?.status);
+      })
+      .catch(reportFailure(PAGE_FAILURE));
   };
   const selected = findPreset(settings, listPresets(customPresets));
   const hasVideo = status !== undefined && status !== "no-video";
@@ -122,14 +127,14 @@ const root = createRoot(container);
 Promise.all([
   loadSettings(),
   loadCustomPresets(),
-  sendToActivePage({ type: "status-request" }),
+  sendToActivePage({ type: "state-request" }),
 ])
-  .then(([settings, customPresets, status]) => {
+  .then(([savedSettings, customPresets, state]) => {
     root.render(
       <Popup
-        initialSettings={settings}
+        initialSettings={state?.settings ?? savedSettings}
         initialCustomPresets={customPresets}
-        initialStatus={status}
+        initialStatus={state?.status}
       />,
     );
   })

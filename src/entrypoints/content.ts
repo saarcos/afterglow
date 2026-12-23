@@ -6,9 +6,7 @@ import {
   loadSettings,
   onCustomPresetsSaved,
   onSettingsSaved,
-  onSwitchShared,
   saveSettings,
-  shareSwitch,
 } from "@/platform/effect-storage";
 import { answerPageRequests } from "@/platform/page-messages";
 import { PlayerEffect } from "@/youtube/player-effect";
@@ -43,13 +41,19 @@ function reportFailure(message: string): (error: unknown) => void {
 
 function connectEffect(settings: EffectSettings, savedPresets: readonly Preset[]) {
   let customPresets = savedPresets;
+  let hasOwnSettings = false;
   const effect = new PlayerEffect(settings);
   const readStatus = () => effect.readStatus(findPlayerVideo());
+
+  const changeSettings = (changed: EffectSettings) => {
+    hasOwnSettings = true;
+    effect.update(changed, findPlayerVideo());
+  };
 
   const switchEffect = async (enabled: boolean) => {
     const video = findPlayerVideo();
     if (!video) return;
-    shareSwitch(enabled).catch(reportFailure(SAVE_FAILURE));
+    hasOwnSettings = true;
     await effect.setEnabled(enabled, video);
   };
 
@@ -63,19 +67,16 @@ function connectEffect(settings: EffectSettings, savedPresets: readonly Preset[]
 
   const selectNextPreset = () => {
     const preset = findNextPreset(effect.settings, listPresets(customPresets));
-    effect.update(preset.settings, findPlayerVideo());
+    changeSettings(preset.settings);
     notice.show(`Afterglow: ${preset.name}${effect.isEnabled ? "" : " (off)"}`);
     saveSettings(preset.settings).catch(reportFailure(SAVE_FAILURE));
   };
 
   onSettingsSaved((saved) => {
-    effect.update(saved, findPlayerVideo());
+    if (!hasOwnSettings) effect.update(saved, findPlayerVideo());
   });
   onCustomPresetsSaved((saved) => {
     customPresets = saved;
-  });
-  onSwitchShared((enabled) => {
-    effect.setEnabled(enabled, findPlayerVideo()).catch(reportFailure(VIDEO_FAILURE));
   });
   onUserGesture(() => {
     const video = findPlayerVideo();
@@ -96,7 +97,13 @@ function connectEffect(settings: EffectSettings, savedPresets: readonly Preset[]
     effect.handleStateChange(video);
   });
 
-  return { readStatus, switchEffect, toggle, selectNextPreset };
+  return {
+    readState: () => ({ status: readStatus(), settings: effect.settings }),
+    changeSettings,
+    switchEffect,
+    toggle,
+    selectNextPreset,
+  };
 }
 
 const connected = Promise.all([loadSettings(), loadCustomPresets()]).then(
@@ -105,11 +112,12 @@ const connected = Promise.all([loadSettings(), loadCustomPresets()]).then(
 
 connected.catch(reportFailure(LOAD_FAILURE));
 answerPageRequests(async (request) => {
-  const { readStatus, switchEffect } = await connected;
+  const { readState, changeSettings, switchEffect } = await connected;
   if (request.type === "switch-request") {
     await switchEffect(request.enabled).catch(reportFailure(VIDEO_FAILURE));
   }
-  return readStatus();
+  if (request.type === "settings-request") changeSettings(request.settings);
+  return readState();
 });
 onShortcut("KeyA", () => {
   connected.then(({ toggle }) => {

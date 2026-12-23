@@ -48,12 +48,12 @@ export class PlayerEffect {
     return this.#applied ? "on" : "needs-activation";
   }
 
-  async setEnabled(enabled: boolean, video: HTMLVideoElement | null): Promise<void> {
+  async setEnabled(enabled: boolean, video: HTMLVideoElement): Promise<void> {
     this.#enabled = enabled;
-    if (!enabled) {
-      this.#restore(video);
-    } else if (video) {
+    if (enabled) {
       await this.follow(video);
+    } else {
+      this.#restore(video);
     }
   }
 
@@ -113,11 +113,10 @@ export class PlayerEffect {
     this.#apply(video);
   }
 
-  #restore(video: HTMLVideoElement | null): void {
+  #restore(video: HTMLVideoElement): void {
     if (!this.#applied) return;
     this.#applied = false;
     this.#audio?.engine.setEnabled(false);
-    if (!video) return;
     const chosen = this.#chosenSpeedFor(readPlayerState(video));
     this.#originalRate = chosen?.playbackRate ?? this.#originalRate;
     this.#originalRatePending = true;
