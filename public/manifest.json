@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "description": "Slowed, nightcore, reverb and bass boost effects for YouTube, in real time.",
   "minimum_chrome_version": "120",
+  "permissions": ["storage"],
+  "action": { "default_title": "Afterglow", "default_popup": "popup.html" },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],

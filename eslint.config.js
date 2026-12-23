@@ -64,4 +64,8 @@ export default defineConfig(
   layer("youtube", ["core", "audio"], EXTENSION_GLOBALS),
   layer("platform", ["core"], ["localStorage"]),
   layer("ui", ["core"], EXTENSION_GLOBALS),
+  {
+    files: ["src/entrypoints/**/*.{ts,tsx}"],
+    rules: { "no-restricted-globals": ["error", ...EXTENSION_GLOBALS] },
+  },
 );

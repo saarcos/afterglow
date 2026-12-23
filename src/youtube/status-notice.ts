@@ -22,7 +22,7 @@ export class StatusNotice {
 
   show(message: string): void {
     this.#element.textContent = message;
-    (document.fullscreenElement ?? document.body).append(this.#element);
+    (document.fullscreenElement ?? document.documentElement).append(this.#element);
     window.clearTimeout(this.#hideTimer);
     this.#hideTimer = window.setTimeout(() => {
       this.#element.remove();
