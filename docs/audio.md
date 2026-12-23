@@ -32,6 +32,12 @@ Both paths are always connected. Turning the effect on lowers the volume of the 
 
 **Limiter.** If the sum of the effects goes past 1, the sound is cut off and breaks up. The limiter lowers the volume at the peaks. The *headroom* at the start lowers the signal a little so the limiter has less to do.
 
+**Treble filter.** A *low-pass* filter keeps what is below a frequency and fades out what is above it. With the cutoff low, the song sounds like an old tape or music from the next room. At 20,000 Hz it is open: almost nobody hears beyond that. It is already a setting, and it will be heard from T-03.
+
+**Neutral value.** The value at which a parameter leaves the song alone: 1x speed, 0 dB of bass, 0% reverb mix. A saved setting that lacks a parameter gets its neutral value, so adding parameters later does not change how old presets sound. Some parameters only matter when another one is active, such as the reverb tail, and there the neutral value is just a sensible starting point. See `src/core/effect-settings.ts`.
+
+**Preset.** A name for a complete set of values. It adds no effect of its own: it only moves all the controls at once. See `src/core/presets.ts`.
+
 **Ramps.** A sudden jump in volume is heard as a click. That is why every change is spread over a few hundredths of a second.
 
 ## Chrome's rules
@@ -41,7 +47,7 @@ Both paths are always connected. Turning the effect on lowers the volume of the 
 
 ## Experiment
 
-Change one value at a time in `src/core/effect-settings.ts`, build, reload the extension and the page, and compare:
+Change one value at a time in the `slowedReverb` preset of `src/core/presets.ts`, build, reload the extension and the page, and compare:
 
 | Try | What you will notice |
 |---|---|

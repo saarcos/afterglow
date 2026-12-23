@@ -1,4 +1,4 @@
-import { SLOWED_REVERB } from "@/core/effect-settings";
+import { BUILT_IN_PRESETS } from "@/core/presets";
 import { PlayerEffect } from "@/youtube/player-effect";
 import { findPlayerVideo, onPlayerVideoEvent } from "@/youtube/player-video";
 import { StatusNotice } from "@/youtube/status-notice";
@@ -18,7 +18,7 @@ async function toggle(): Promise<void> {
     notice.show("Afterglow: open a video first");
     return;
   }
-  effect ??= new PlayerEffect(SLOWED_REVERB);
+  effect ??= new PlayerEffect(BUILT_IN_PRESETS.slowedReverb.settings);
   const enabled = await effect.toggle(video);
   notice.show(enabled ? "Afterglow: on" : "Afterglow: off");
 }
