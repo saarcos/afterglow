@@ -8,7 +8,7 @@ import {
   saveSettings,
   shareSwitch,
 } from "@/platform/effect-storage";
-import { answerStatusRequests } from "@/platform/page-messages";
+import { answerPageRequests } from "@/platform/page-messages";
 import { PlayerEffect } from "@/youtube/player-effect";
 import { findPlayerVideo, onPlayerVideoEvent } from "@/youtube/player-video";
 import { onShortcut } from "@/youtube/shortcut";
@@ -39,18 +39,19 @@ function connectEffect(settings: EffectSettings) {
   const effect = new PlayerEffect(settings);
   const readStatus = () => effect.readStatus(findPlayerVideo());
 
-  const switchEffect = async () => {
+  const switchEffect = async (enabled: boolean) => {
     const video = findPlayerVideo();
-    if (video) {
-      const enabled = !effect.isEnabled;
-      shareSwitch(enabled).catch(reportFailure(SAVE_FAILURE));
-      await effect.setEnabled(enabled, video);
-    }
-    notice.show(STATUS_NOTICES[readStatus()]);
+    if (!video) return;
+    shareSwitch(enabled).catch(reportFailure(SAVE_FAILURE));
+    await effect.setEnabled(enabled, video);
   };
 
   const toggle = () => {
-    switchEffect().catch(reportFailure(VIDEO_FAILURE));
+    switchEffect(!effect.isEnabled)
+      .then(() => {
+        notice.show(STATUS_NOTICES[readStatus()]);
+      })
+      .catch(reportFailure(VIDEO_FAILURE));
   };
 
   const selectNextPreset = () => {
@@ -79,13 +80,19 @@ function connectEffect(settings: EffectSettings) {
     effect.applySpeed(video);
   });
 
-  return { readStatus, toggle, selectNextPreset };
+  return { readStatus, switchEffect, toggle, selectNextPreset };
 }
 
 const connected = loadSettings().then(connectEffect);
 
 connected.catch(reportFailure(LOAD_FAILURE));
-answerStatusRequests(async () => (await connected).readStatus());
+answerPageRequests(async (request) => {
+  const { readStatus, switchEffect } = await connected;
+  if (request.type === "switch-request") {
+    await switchEffect(request.enabled).catch(reportFailure(VIDEO_FAILURE));
+  }
+  return readStatus();
+});
 onShortcut("KeyA", () => {
   connected.then(({ toggle }) => {
     toggle();

@@ -1,5 +1,5 @@
 import type { PageStatus } from "@/core/page-status";
-import { requestPageStatus } from "@/platform/page-messages";
+import { sendToActivePage } from "@/platform/page-messages";
 
 const STATUS_TEXT: Record<PageStatus, string> = {
   "no-video": "Open a video to use Afterglow.",
@@ -15,7 +15,7 @@ function show(text: string): void {
   if (element) element.textContent = text;
 }
 
-requestPageStatus()
+sendToActivePage({ type: "status-request" })
   .then((status) => {
     show(status ? STATUS_TEXT[status] : UNREACHABLE_TEXT);
   })

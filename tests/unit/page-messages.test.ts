@@ -7,6 +7,11 @@ describe("parsePageMessage", () => {
     expect(parsePageMessage({ type: "status-request" })).toEqual({ type: "status-request" });
   });
 
+  it.each([true, false])("accepts a request to switch the effect to %s", (enabled) => {
+    const request = { type: "switch-request", enabled };
+    expect(parsePageMessage(request)).toEqual(request);
+  });
+
   it.each(PAGE_STATUSES)("accepts the status %s", (status) => {
     expect(parsePageMessage({ type: "status", status })).toEqual({ type: "status", status });
   });
@@ -19,6 +24,8 @@ describe("parsePageMessage", () => {
     { type: "other" },
     { type: "status" },
     { type: "status", status: "loud" },
+    { type: "switch-request" },
+    { type: "switch-request", enabled: "yes" },
   ])("rejects %o", (message) => {
     expect(parsePageMessage(message)).toBeUndefined();
   });
