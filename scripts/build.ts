@@ -7,7 +7,7 @@ await rm(OUTPUT, { recursive: true, force: true });
 await cp("public", OUTPUT, { recursive: true });
 
 const bundle = await context({
-  entryPoints: { content: "src/entrypoints/content.ts" },
+  entryPoints: { content: "src/entrypoints/content.ts", popup: "src/entrypoints/popup.ts" },
   outdir: OUTPUT,
   bundle: true,
   format: "iife",

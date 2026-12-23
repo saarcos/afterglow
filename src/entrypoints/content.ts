@@ -1,43 +1,83 @@
-import { BUILT_IN_PRESETS, type Preset } from "@/core/presets";
+import type { EffectSettings } from "@/core/effect-settings";
+import type { PageStatus } from "@/core/page-status";
+import { findNextPreset } from "@/core/presets";
+import {
+  loadSettings,
+  onSettingsSaved,
+  onSwitchShared,
+  saveSettings,
+  shareSwitch,
+} from "@/platform/effect-storage";
+import { answerStatusRequests } from "@/platform/page-messages";
 import { PlayerEffect } from "@/youtube/player-effect";
 import { findPlayerVideo, onPlayerVideoEvent } from "@/youtube/player-video";
 import { onShortcut } from "@/youtube/shortcut";
 import { StatusNotice } from "@/youtube/status-notice";
+import { onUserGesture } from "@/youtube/user-gesture";
 
-const PRESETS: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
+const VIDEO_FAILURE = "Afterglow could not process this video";
+const SAVE_FAILURE = "Afterglow could not save the change. Reload the page";
+const LOAD_FAILURE = "Afterglow could not read its settings. Reload the page";
+const STATUS_NOTICES: Record<PageStatus, string> = {
+  "no-video": "Afterglow: open a video first",
+  "needs-activation": "Afterglow: click the page to start",
+  failed: VIDEO_FAILURE,
+  off: "Afterglow: off",
+  on: "Afterglow: on",
+};
+
 const notice = new StatusNotice();
-let preset: Preset = BUILT_IN_PRESETS.slowedReverb;
-let effect: PlayerEffect | undefined;
 
-function reportFailure(error: unknown): void {
-  console.error("Afterglow could not process this video", error);
-  notice.show("Afterglow could not process this video");
+function reportFailure(message: string): (error: unknown) => void {
+  return (error) => {
+    console.error(message, error);
+    notice.show(message);
+  };
 }
 
-async function toggle(): Promise<void> {
-  const video = findPlayerVideo();
-  if (!video) {
-    notice.show("Afterglow: open a video first");
-    return;
-  }
-  effect ??= new PlayerEffect(preset.settings);
-  const enabled = await effect.toggle(video);
-  notice.show(enabled ? "Afterglow: on" : "Afterglow: off");
+function start(settings: EffectSettings): void {
+  const effect = new PlayerEffect(settings);
+  const readStatus = () => effect.readStatus(findPlayerVideo());
+
+  const toggle = async () => {
+    if (findPlayerVideo()) {
+      const enabled = !effect.isEnabled;
+      shareSwitch(enabled).catch(reportFailure(SAVE_FAILURE));
+      await effect.setEnabled(enabled, findPlayerVideo());
+    }
+    notice.show(STATUS_NOTICES[readStatus()]);
+  };
+
+  const selectNextPreset = () => {
+    const preset = findNextPreset(effect.settings);
+    effect.update(preset.settings, findPlayerVideo());
+    notice.show(`Afterglow: ${preset.name}${effect.isEnabled ? "" : " (off)"}`);
+    saveSettings(preset.settings).catch(reportFailure(SAVE_FAILURE));
+  };
+
+  const follow = (video: HTMLVideoElement) => {
+    effect.follow(video).catch(reportFailure(VIDEO_FAILURE));
+  };
+
+  answerStatusRequests(readStatus);
+  onSettingsSaved((saved) => {
+    effect.update(saved, findPlayerVideo());
+  });
+  onSwitchShared((enabled) => {
+    effect.setEnabled(enabled, findPlayerVideo()).catch(reportFailure(VIDEO_FAILURE));
+  });
+  onUserGesture(() => {
+    const video = findPlayerVideo();
+    if (video && readStatus() === "needs-activation") follow(video);
+  });
+  onShortcut("KeyA", () => {
+    toggle().catch(reportFailure(VIDEO_FAILURE));
+  });
+  onShortcut("KeyS", selectNextPreset);
+  onPlayerVideoEvent("playing", follow);
+  onPlayerVideoEvent("ratechange", (video) => {
+    effect.applySpeed(video);
+  });
 }
 
-function selectNextPreset(): void {
-  preset = PRESETS[(PRESETS.indexOf(preset) + 1) % PRESETS.length] ?? preset;
-  effect?.update(preset.settings, findPlayerVideo());
-  notice.show(`Afterglow: ${preset.name}${effect?.isEnabled ? "" : " (off)"}`);
-}
-
-onShortcut("KeyA", () => {
-  toggle().catch(reportFailure);
-});
-onShortcut("KeyS", selectNextPreset);
-onPlayerVideoEvent("playing", (video) => {
-  effect?.follow(video).catch(reportFailure);
-});
-onPlayerVideoEvent("ratechange", (video) => {
-  effect?.applySpeed(video);
-});
+loadSettings().then(start).catch(reportFailure(LOAD_FAILURE));

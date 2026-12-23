@@ -1,4 +1,4 @@
-import { NEUTRAL_SETTINGS, type EffectSettings } from "@/core/effect-settings";
+import { NEUTRAL_SETTINGS, normalizeSettings, type EffectSettings } from "@/core/effect-settings";
 
 export interface Preset {
   readonly name: string;
@@ -43,3 +43,18 @@ export const BUILT_IN_PRESETS = {
     },
   },
 } satisfies Record<string, Preset>;
+
+export function restoreSettings(saved: unknown): EffectSettings {
+  return saved === undefined ? BUILT_IN_PRESETS.slowedReverb.settings : normalizeSettings(saved);
+}
+
+const PRESETS: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
+
+export function findNextPreset(settings: EffectSettings): Preset {
+  const current = PRESETS.findIndex((preset) => isSameSettings(preset.settings, settings));
+  return PRESETS[(current + 1) % PRESETS.length] ?? BUILT_IN_PRESETS.original;
+}
+
+function isSameSettings(first: EffectSettings, second: EffectSettings): boolean {
+  return JSON.stringify(normalizeSettings(first)) === JSON.stringify(normalizeSettings(second));
+}

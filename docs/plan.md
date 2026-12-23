@@ -11,8 +11,8 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-03 | All effects, adjustable live | T-02 | Done |
 | T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Next |
 | **Phase 3: working popup** | | | |
-| T-05 | Saved settings and communication with the page | T-03 | Next |
-| T-06 | Popup with all the controls | T-05 | Pending |
+| T-05 | Saved settings and communication with the page | T-03 | Done |
+| T-06 | Popup with all the controls | T-05 | Next |
 | T-07 | Custom presets | T-06 | Pending |
 | **Phase 4: design and publishing** | | | |
 | T-08 | Polished popup design | Phase 3 decision | Pending |
@@ -78,7 +78,10 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **Includes:** the `platform` layer, the last setting in `chrome.storage` and the page's status: no video, audio not activated yet, on or off.
 - **New permission:** `storage`.
 - **Keep in mind:** there may be several YouTube tabs open, and a click in the popup does not count as an interaction with the page for activating audio.
-- **Possible decisions:** whether the effect turns itself on when opening another video or returning to Chrome, and whether the setting is shared by all tabs.
+- **Decisions (2026-12-23):**
+  - All YouTube tabs share the settings, and turning the effect on or off reaches every open tab.
+  - A page always starts with the effect off when it loads. Moving to another video without reloading keeps it on.
+- **New dependency:** `@types/chrome`, for development only.
 - **Done when:** the setting is restored after reloading and after restarting Chrome, and damaged data breaks nothing.
 
 ### T-06. Popup with controls
