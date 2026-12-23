@@ -1,5 +1,5 @@
 import type { EffectSettings } from "@/core/effect-settings";
-import { findPreset, PRESETS } from "@/core/presets";
+import { findPreset, listPresets } from "@/core/presets";
 
 interface PresetPickerProps {
   readonly settings: EffectSettings;
@@ -7,11 +7,12 @@ interface PresetPickerProps {
 }
 
 export function PresetPicker({ settings, onSelect }: PresetPickerProps) {
-  const selected = findPreset(settings);
+  const presets = listPresets([]);
+  const selected = findPreset(settings, presets);
   return (
     <fieldset className="presets">
       <legend>Presets</legend>
-      {PRESETS.map((preset) => (
+      {presets.map((preset) => (
         <button
           key={preset.name}
           type="button"

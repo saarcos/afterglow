@@ -48,16 +48,25 @@ export function restoreSettings(saved: unknown): EffectSettings {
   return saved === undefined ? BUILT_IN_PRESETS.slowedReverb.settings : normalizeSettings(saved);
 }
 
-export const PRESETS: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
+const BUILT_IN_LIST: readonly Preset[] = Object.values(BUILT_IN_PRESETS);
 
-export function findPreset(settings: EffectSettings): Preset | undefined {
-  return PRESETS.find((preset) => isSameSettings(preset.settings, settings));
+export function listPresets(customPresets: readonly Preset[]): readonly Preset[] {
+  return [...BUILT_IN_LIST, ...customPresets];
 }
 
-export function findNextPreset(settings: EffectSettings): Preset {
-  const current = findPreset(settings);
-  const next = current ? PRESETS.indexOf(current) + 1 : 0;
-  return PRESETS[next % PRESETS.length] ?? BUILT_IN_PRESETS.original;
+export function findPreset(
+  settings: EffectSettings,
+  presets: readonly Preset[],
+): Preset | undefined {
+  return presets.find((preset) => isSameSettings(preset.settings, settings));
+}
+
+export function findNextPreset(settings: EffectSettings, presets: readonly Preset[]): Preset {
+  const currentIndex = presets.findIndex((preset) => isSameSettings(preset.settings, settings));
+  const next = presets
+    .slice(currentIndex + 1)
+    .find((preset) => findPreset(preset.settings, presets) === preset);
+  return next ?? presets[0] ?? BUILT_IN_PRESETS.original;
 }
 
 function isSameSettings(first: EffectSettings, second: EffectSettings): boolean {
