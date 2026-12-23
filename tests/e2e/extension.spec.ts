@@ -1,39 +1,17 @@
-import { chromium, expect, test as base, type Page } from "@playwright/test";
-import { createToneWav, PLAYER_PAGE } from "./player-page";
-
-const test = base.extend<{ player: Page; pageErrors: string[] }>({
-  pageErrors: async ({}, use) => {
-    await use([]);
-  },
-  player: async ({ pageErrors }, use) => {
-    const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      args: ["--disable-extensions-except=dist", "--load-extension=dist"],
-    });
-    const wav = createToneWav();
-    await context.route("https://www.youtube.com/**", (route) =>
-      route.request().url().endsWith(".wav")
-        ? route.fulfill({ contentType: "audio/wav", body: wav })
-        : route.fulfill({ contentType: "text/html", body: PLAYER_PAGE }),
-    );
-    const page = await context.newPage();
-    page.on("pageerror", (error) => pageErrors.push(error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error") pageErrors.push(message.text());
-    });
-    await page.goto("https://www.youtube.com/watch?v=test");
-    await page.getByRole("button", { name: "Play" }).click();
-    await use(page);
-    await context.close();
-  },
-});
-
-function speed(page: Page): Promise<{ rate: number; keepsPitch: boolean }> {
-  return page.evaluate(() => {
-    const video = document.querySelector("video");
-    return { rate: video?.playbackRate ?? 0, keepsPitch: video?.preservesPitch ?? true };
-  });
-}
+import { expect, type Page } from "@playwright/test";
+import {
+  expectPopupStatus,
+  launchChrome,
+  NIGHTCORE,
+  openPlayer,
+  openPopup,
+  ORIGINAL,
+  play,
+  PLAYER_URL,
+  SLOWED,
+  speed,
+  test,
+} from "./extension-fixture";
 
 function playSource(page: Page, source: { videoId: string; isAd?: boolean; isLive?: boolean }) {
   return page.evaluate(async ({ videoId, isAd = false, isLive = false }) => {
@@ -60,9 +38,6 @@ function chooseSpeed(page: Page, rate: number): Promise<void> {
   }, rate);
 }
 
-const SLOWED = { rate: 0.85, keepsPitch: false };
-const ORIGINAL = { rate: 1, keepsPitch: true };
-
 test("toggles the effect and keeps the video playing", async ({ player, pageErrors }) => {
   await player.keyboard.press("Alt+KeyA");
   await expect(player.getByRole("status")).toHaveText("Afterglow: on");
@@ -84,7 +59,7 @@ test("changes preset while the video plays", async ({ player, pageErrors }) => {
 
   await player.keyboard.press("Alt+KeyS");
   await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
-  expect(await speed(player)).toEqual({ rate: 1.25, keepsPitch: false });
+  expect(await speed(player)).toEqual(NIGHTCORE);
 
   await player.keyboard.press("Alt+KeyA");
   expect(await speed(player)).toEqual(ORIGINAL);
@@ -92,6 +67,20 @@ test("changes preset while the video plays", async ({ player, pageErrors }) => {
   await expect(player.getByRole("status")).toHaveText("Afterglow: Daycore (off)");
   expect(await speed(player)).toEqual(ORIGINAL);
   expect(pageErrors).toEqual([]);
+});
+
+test("answers a shortcut pressed before the settings have loaded", async ({ chrome }) => {
+  const page = await chrome.newPage();
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "KeyA", altKey: true, bubbles: true }),
+      );
+    });
+  });
+  await page.goto(PLAYER_URL);
+  await play(page);
+  await expect.poll(() => speed(page)).toEqual(SLOWED);
 });
 
 test("ignores the shortcut while typing", async ({ player }) => {
@@ -126,6 +115,134 @@ test("follows a replaced video element", async ({ player, pageErrors }) => {
   await expect.poll(() => speed(player)).toEqual(SLOWED);
   expect(pageErrors).toEqual([]);
 });
+
+test("starts off with the last settings after a reload", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await player.keyboard.press("Alt+KeyS");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
+
+  await player.reload();
+  await play(player);
+  expect(await speed(player)).toEqual(ORIGINAL);
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: on");
+  expect(await speed(player)).toEqual(NIGHTCORE);
+});
+
+test("keeps the settings after restarting Chrome", async ({}, testInfo) => {
+  const profile = testInfo.outputPath("profile");
+  const before = await launchChrome(profile);
+  const player = await openPlayer(before);
+  await play(player);
+  await player.keyboard.press("Alt+KeyS");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore (off)");
+  await before.close();
+
+  const after = await launchChrome(profile);
+  const reopened = await openPlayer(after);
+  await play(reopened);
+  await reopened.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(reopened)).toEqual(NIGHTCORE);
+  await after.close();
+});
+
+test("shares the settings and the switch with other open tabs", async ({
+  chrome,
+  player,
+  pageErrors,
+}) => {
+  const other = await openPlayer(chrome);
+  await play(other);
+
+  await player.bringToFront();
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(other)).toEqual(SLOWED);
+  await player.keyboard.press("Alt+KeyS");
+  await expect.poll(() => speed(other)).toEqual(NIGHTCORE);
+
+  await other.bringToFront();
+  await other.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+  expect(pageErrors).toEqual([]);
+});
+
+test("turns on the other tabs again after every page has reloaded", async ({ chrome, player }) => {
+  const other = await openPlayer(chrome);
+  await play(other);
+  await other.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await player.reload();
+  await other.reload();
+  await play(player);
+  await play(other);
+  expect(await speed(player)).toEqual(ORIGINAL);
+  await other.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+});
+
+test("shows the page status in the popup", async ({ chrome, player }) => {
+  const popup = await openPopup(chrome);
+  await expectPopupStatus(
+    popup,
+    player,
+    "The effect is off. Press Alt+A on the page to turn it on.",
+  );
+
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: on");
+  await expectPopupStatus(
+    popup,
+    player,
+    "The effect is on. Press Alt+A on the page to turn it off.",
+  );
+
+  await player.evaluate(() => document.querySelector("video")?.remove());
+  await expectPopupStatus(popup, player, "Open a video to use Afterglow.");
+
+  await player.goto("about:blank");
+  await expectPopupStatus(
+    popup,
+    player,
+    "Open a YouTube video. If it is already open, reload the page.",
+  );
+});
+
+test("reports a video that another audio graph already uses", async ({ chrome, player }) => {
+  await player.evaluate(() => {
+    const video = document.querySelector("video");
+    if (video) new AudioContext().createMediaElementSource(video);
+  });
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow could not process this video");
+  expect(await speed(player)).toEqual(ORIGINAL);
+  await expectPopupStatus(
+    await openPopup(chrome),
+    player,
+    "Afterglow could not process this video.",
+  );
+});
+
+for (const damaged of ["broken", 7, null, { playbackRate: "fast", reverb: [] }]) {
+  test(`works with damaged settings ${JSON.stringify(damaged)}`, async ({
+    chrome,
+    player,
+    pageErrors,
+  }) => {
+    const popup = await openPopup(chrome);
+    await popup.evaluate(
+      (settings) => globalThis.chrome.storage.local.set({ settings, lastSwitch: "broken" }),
+      damaged,
+    );
+    await player.bringToFront();
+    await player.reload();
+    await play(player);
+    await player.keyboard.press("Alt+KeyA");
+    await expect(player.getByRole("status")).toHaveText("Afterglow: on");
+    expect(await speed(player)).toEqual({ rate: 1, keepsPitch: false });
+    expect(pageErrors).toEqual([]);
+  });
+}
 
 test("plays ads at normal speed and returns to the effect", async ({ player, pageErrors }) => {
   await player.keyboard.press("Alt+KeyA");
@@ -176,7 +293,7 @@ test("returns to the preset speed when the preset changes", async ({ player }) =
   await expect.poll(() => speed(player)).toEqual(SLOWED);
   await chooseSpeed(player, 1.5);
   await player.keyboard.press("Alt+KeyS");
-  await expect.poll(() => speed(player)).toEqual({ rate: 1.25, keepsPitch: false });
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
 });
 
 test("keeps the speed chosen on YouTube after turning off", async ({ player }) => {
@@ -210,7 +327,7 @@ test("plays live streams at normal speed unless another is chosen", async ({ pla
   await chooseSpeed(player, 1.5);
   expect(await speed(player)).toEqual({ rate: 1.5, keepsPitch: false });
   await playSource(player, { videoId: "second" });
-  await expect.poll(() => speed(player)).toEqual({ rate: 1.25, keepsPitch: false });
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
 });
 
 test("keeps working in the miniplayer", async ({ player, pageErrors }) => {
@@ -232,4 +349,19 @@ test("keeps working in the miniplayer", async ({ player, pageErrors }) => {
   await player.keyboard.press("Alt+KeyA");
   await expect.poll(() => speed(player)).toEqual(ORIGINAL);
   expect(pageErrors).toEqual([]);
+});
+
+test("keeps the speed chosen on YouTube when another setting is saved", async ({
+  chrome,
+  player,
+}) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await chooseSpeed(player, 1.5);
+
+  const popup = await openPopup(chrome);
+  await popup.evaluate(() =>
+    globalThis.chrome.storage.local.set({ settings: { playbackRate: 0.85, keepPitch: true } }),
+  );
+  await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: true });
 });

@@ -55,7 +55,7 @@ It only acts in the last half decibel before the maximum, so the Original preset
 
 ## Chrome's rules
 
-- Audio can only start after a click or a key press. The shortcut does that job.
+- Audio can only start after a click or a key press on the page. The shortcut does that job. A click in the popup, or turning the effect on from another tab, does not. In those cases the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
 - A `<video>` is connected to the chain once and never goes back to its normal output. Turning the effect off means using the chain's original path.
 
 ## Ads, live streams and YouTube's speed menu

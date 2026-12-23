@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import type { EffectSettings } from "@/core/effect-settings";
 import { NEUTRAL_SETTINGS } from "@/core/effect-settings";
 import type { PlayerEffect } from "@/youtube/player-effect";
-import { createToneWav, PLAYER_PAGE } from "./player-page";
+import { createToneWav, PLAYER_PAGE } from "./extension-fixture";
 
 interface BundledPlayer {
   Afterglow: { PlayerEffect: new (settings: EffectSettings) => PlayerEffect };
@@ -58,7 +58,7 @@ test("sends ads through the original path", async ({ page }) => {
     const video = document.querySelector("video");
     if (!video) return;
     player.effect = new player.Afterglow.PlayerEffect(settings);
-    await player.effect.toggle(video);
+    await player.effect.setEnabled(true, video);
   }, QUIET);
 
   const setAd = (isAd: boolean) =>

@@ -1,6 +1,13 @@
 import { EffectEngine } from "@/audio/effect-engine";
 import { EFFECT_PARAMETERS, type EffectSettings } from "@/core/effect-settings";
+import type { PageStatus } from "@/core/page-status";
 import { readPlayerState, type PlayerState } from "@/youtube/player-video";
+import { canStartAudio } from "@/youtube/user-gesture";
+
+interface PlayerAudio {
+  readonly context: AudioContext;
+  readonly engine: EffectEngine;
+}
 
 interface ChosenSpeed {
   readonly playbackRate: number;
@@ -11,10 +18,11 @@ const NORMAL_RATE = EFFECT_PARAMETERS.playbackRate.neutral;
 
 export class PlayerEffect {
   #settings: EffectSettings;
-  readonly #context = new AudioContext({ latencyHint: "interactive" });
-  readonly #engine: EffectEngine;
+  #audio: PlayerAudio | undefined;
   readonly #sources = new WeakMap<HTMLVideoElement, MediaElementAudioSourceNode>();
+  readonly #rejected = new WeakSet<HTMLVideoElement>();
   #enabled = false;
+  #applied = false;
   #originalRate = NORMAL_RATE;
   #originalRatePending = false;
   #chosenSpeed: ChosenSpeed | undefined;
@@ -23,34 +31,53 @@ export class PlayerEffect {
 
   constructor(settings: EffectSettings) {
     this.#settings = settings;
-    this.#engine = new EffectEngine(this.#context, settings);
+  }
+
+  get settings(): EffectSettings {
+    return this.#settings;
   }
 
   get isEnabled(): boolean {
     return this.#enabled;
   }
 
-  async toggle(video: HTMLVideoElement): Promise<boolean> {
-    if (this.#enabled) {
-      this.#disable(video);
-    } else {
-      await this.#enable(video);
+  readStatus(video: HTMLVideoElement | null): PageStatus {
+    if (!video) return "no-video";
+    if (!this.#enabled) return "off";
+    if (this.#rejected.has(video)) return "failed";
+    return this.#applied ? "on" : "needs-activation";
+  }
+
+  async setEnabled(enabled: boolean, video: HTMLVideoElement | null): Promise<void> {
+    this.#enabled = enabled;
+    if (!enabled) {
+      this.#restore(video);
+    } else if (video) {
+      await this.follow(video);
     }
-    return this.#enabled;
   }
 
   update(settings: EffectSettings, video: HTMLVideoElement | null): void {
     if (settings.playbackRate !== this.#settings.playbackRate) this.#chosenSpeed = undefined;
     this.#settings = settings;
-    this.#engine.update(settings);
+    this.#audio?.engine.update(settings);
     if (video) this.#apply(video);
+  }
+
+  async follow(video: HTMLVideoElement): Promise<void> {
+    if (!this.#enabled && !this.#sources.has(video)) return;
+    if (!this.#audio && !canStartAudio(video)) return;
+    const audio = (this.#audio ??= createAudio(this.#settings));
+    await audio.context.resume();
+    if (!this.#enabled || this.#rejected.has(video)) return;
+    this.#capture(audio, video);
+    this.#start(video);
   }
 
   async handlePlaying(video: HTMLVideoElement): Promise<void> {
     this.#loadedVideo = video;
-    if (!this.#enabled && !this.#sources.has(video)) return;
-    await this.#connect(video);
-    this.#apply(video);
+    if (!this.#applied) this.#apply(video);
+    await this.follow(video);
   }
 
   handleSourceChange(video: HTMLVideoElement): void {
@@ -63,7 +90,7 @@ export class PlayerEffect {
   }
 
   handleRateChange(video: HTMLVideoElement): void {
-    if (!this.#enabled) return;
+    if (!this.#applied) return;
     const state = readPlayerState(video);
     if (state.isAd) return;
     if (this.#loadedVideo === video && video.playbackRate !== this.#rateFor(state)) {
@@ -75,36 +102,34 @@ export class PlayerEffect {
     this.#apply(video);
   }
 
-  async #enable(video: HTMLVideoElement): Promise<void> {
-    this.#enabled = true;
-    this.#originalRate = video.playbackRate;
-    this.#originalRatePending = false;
-    this.#chosenSpeed = undefined;
-    try {
-      await this.#connect(video);
-    } catch (error) {
-      this.#enabled = false;
-      throw error;
+  #start(video: HTMLVideoElement): void {
+    if (!this.#applied) {
+      this.#applied = true;
+      if (!this.#originalRatePending) this.#originalRate = video.playbackRate;
+      this.#originalRatePending = false;
+      this.#chosenSpeed = undefined;
+      if (video.readyState >= HTMLMediaElement.HAVE_METADATA) this.#loadedVideo = video;
     }
-    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) this.#loadedVideo = video;
     this.#apply(video);
   }
 
-  #disable(video: HTMLVideoElement): void {
+  #restore(video: HTMLVideoElement | null): void {
+    if (!this.#applied) return;
+    this.#applied = false;
+    this.#audio?.engine.setEnabled(false);
+    if (!video) return;
     const chosen = this.#chosenSpeedFor(readPlayerState(video));
     this.#originalRate = chosen?.playbackRate ?? this.#originalRate;
     this.#originalRatePending = true;
-    this.#enabled = false;
     this.#apply(video);
   }
 
   #apply(video: HTMLVideoElement): void {
     const state = readPlayerState(video);
     this.#isAd = state.isAd;
-    this.#engine.setEnabled(this.#enabled && !state.isAd);
-    if (this.#enabled) {
-      const keepsPitch = state.isAd || this.#settings.keepPitch;
-      setSpeed(video, this.#rateFor(state), keepsPitch);
+    if (this.#applied) {
+      this.#audio?.engine.setEnabled(!state.isAd);
+      setSpeed(video, this.#rateFor(state), state.isAd || this.#settings.keepPitch);
     } else if (this.#originalRatePending && !state.isAd) {
       this.#originalRatePending = false;
       setSpeed(video, this.#originalRate, true);
@@ -126,13 +151,22 @@ export class PlayerEffect {
     return isSameVideo ? chosen : undefined;
   }
 
-  async #connect(video: HTMLVideoElement): Promise<void> {
-    await this.#context.resume();
-    if (!this.#enabled || this.#sources.has(video)) return;
-    const source = this.#context.createMediaElementSource(video);
-    source.connect(this.#engine.input);
-    this.#sources.set(video, source);
+  #capture({ context, engine }: PlayerAudio, video: HTMLVideoElement): void {
+    if (this.#sources.has(video)) return;
+    try {
+      const source = context.createMediaElementSource(video);
+      source.connect(engine.input);
+      this.#sources.set(video, source);
+    } catch (error) {
+      this.#rejected.add(video);
+      throw error;
+    }
   }
+}
+
+function createAudio(settings: EffectSettings): PlayerAudio {
+  const context = new AudioContext({ latencyHint: "interactive" });
+  return { context, engine: new EffectEngine(context, settings) };
 }
 
 function setSpeed(video: HTMLVideoElement, playbackRate: number, keepsPitch: boolean): void {
