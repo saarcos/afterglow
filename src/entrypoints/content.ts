@@ -1,6 +1,10 @@
 import { BUILT_IN_PRESETS, type Preset } from "@/core/presets";
 import { PlayerEffect } from "@/youtube/player-effect";
-import { findPlayerVideo, onPlayerVideoEvent } from "@/youtube/player-video";
+import {
+  findPlayerVideo,
+  onPlayerStateChange,
+  onPlayerVideoEvent,
+} from "@/youtube/player-video";
 import { onShortcut } from "@/youtube/shortcut";
 import { StatusNotice } from "@/youtube/status-notice";
 
@@ -36,8 +40,14 @@ onShortcut("KeyA", () => {
 });
 onShortcut("KeyS", selectNextPreset);
 onPlayerVideoEvent("playing", (video) => {
-  effect?.follow(video).catch(reportFailure);
+  effect?.handlePlaying(video).catch(reportFailure);
+});
+onPlayerVideoEvent("emptied", (video) => {
+  effect?.handleSourceChange(video);
 });
 onPlayerVideoEvent("ratechange", (video) => {
-  effect?.applySpeed(video);
+  effect?.handleRateChange(video);
+});
+onPlayerStateChange((video) => {
+  effect?.handleStateChange(video);
 });

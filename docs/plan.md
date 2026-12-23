@@ -9,7 +9,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | **Phase 2: full engine** | | | |
 | T-02 | Parameters, ranges and the six presets | T-01 | Done |
 | T-03 | All effects, adjustable live | T-02 | Done |
-| T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Next |
+| T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Done |
 | **Phase 3: working popup** | | | |
 | T-05 | Saved settings and communication with the page | T-03 | Next |
 | T-06 | Popup with all the controls | T-05 | Pending |
@@ -64,8 +64,9 @@ Repeated after every ticket that changes the sound, with familiar songs and head
 
 - **Achieves:** an effect that behaves well beyond the simple case.
 - **Includes:** ads, miniplayer, playlists, live streams and speed changes made from YouTube's menu.
-- **Keep in mind:** ads and videos probably share the same element, so today an ad probably sounds slowed too. This is checked on real YouTube first.
-- **Possible decisions:** whether ads get the effect, and who wins when the user changes the speed from YouTube.
+- **Decisions (2026-12-23):** ads play without the effect. A speed chosen in YouTube's menu wins for that video, and the next one returns to the preset's. Turning the effect off and on, or changing to a preset with another speed, also returns to it.
+- **Live streams:** they keep every effect except the speed, which stays at 1x. Faster would run out of video, and slower would fall further and further behind.
+- **Keep in mind:** YouTube marks an ad with the class `ad-showing` on the player and a live stream with `ytp-live` on the time display. If either changes, `src/youtube/player-video.ts` is the only file to update.
 - **Done when:** each case has a defined behavior, a test on the test page and a manual check on YouTube.
 
 Phase 3 does not wait for a decision: presets are easier to judge with the popup at hand.
