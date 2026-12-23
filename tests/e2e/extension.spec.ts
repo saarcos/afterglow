@@ -1,4 +1,4 @@
-import { expect } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import {
   expectPopupStatus,
   launchChrome,
@@ -12,6 +12,31 @@ import {
   speed,
   test,
 } from "./extension-fixture";
+
+function playSource(page: Page, source: { videoId: string; isAd?: boolean; isLive?: boolean }) {
+  return page.evaluate(async ({ videoId, isAd = false, isLive = false }) => {
+    const player = document.querySelector("#movie_player");
+    const video = player?.querySelector("video");
+    if (!player || !video) return;
+    player.classList.toggle("ad-showing", isAd);
+    player.querySelector(".ytp-title-link")?.setAttribute("href", `/watch?v=${videoId}`);
+    player.querySelector(".ytp-time-display")?.classList.toggle("ytp-live", isLive);
+    video.src = `/${videoId}.wav`;
+    await video.play();
+  }, source);
+}
+
+function chooseSpeed(page: Page, rate: number): Promise<void> {
+  return page.evaluate(async (playbackRate) => {
+    const video = document.querySelector("video");
+    if (!video) return;
+    const changed = new Promise((resolve) => {
+      video.addEventListener("ratechange", resolve, { once: true });
+    });
+    video.playbackRate = playbackRate;
+    await changed;
+  }, rate);
+}
 
 test("toggles the effect and keeps the video playing", async ({ player, pageErrors }) => {
   await player.keyboard.press("Alt+KeyA");
@@ -210,3 +235,125 @@ for (const damaged of ["broken", 7, null, { playbackRate: "fast", reverb: [] }])
     expect(pageErrors).toEqual([]);
   });
 }
+
+test("plays ads at normal speed and returns to the effect", async ({ player, pageErrors }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await playSource(player, { videoId: "ad", isAd: true });
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+
+  await playSource(player, { videoId: "first" });
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  expect(pageErrors).toEqual([]);
+});
+
+test("restores the original speed when turned off during an ad", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await playSource(player, { videoId: "ad", isAd: true });
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+
+  await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: off");
+  await player.evaluate(() => {
+    const video = document.querySelector("video");
+    if (video) video.defaultPlaybackRate = 0.85;
+  });
+  await playSource(player, { videoId: "first" });
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+});
+
+test("keeps the speed chosen on YouTube for that video only", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await chooseSpeed(player, 1.5);
+  expect(await speed(player)).toEqual({ rate: 1.5, keepsPitch: false });
+
+  await playSource(player, { videoId: "ad", isAd: true });
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+  await playSource(player, { videoId: "first" });
+  await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: false });
+
+  await playSource(player, { videoId: "second" });
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+});
+
+test("returns to the preset speed when the preset changes", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await chooseSpeed(player, 1.5);
+  await player.keyboard.press("Alt+KeyS");
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
+});
+
+test("keeps the speed chosen on YouTube after turning off", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await chooseSpeed(player, 1.5);
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: true });
+});
+
+test("forgets a temporary speed when YouTube returns to the preset one", async ({ player }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await chooseSpeed(player, 2);
+  await chooseSpeed(player, SLOWED.rate);
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+});
+
+test("plays live streams at normal speed unless another is chosen", async ({ player }) => {
+  const live = { rate: 1, keepsPitch: false };
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await playSource(player, { videoId: "stream", isLive: true });
+  await expect.poll(() => speed(player)).toEqual(live);
+  await player.keyboard.press("Alt+KeyS");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
+  expect(await speed(player)).toEqual(live);
+
+  await chooseSpeed(player, 1.5);
+  expect(await speed(player)).toEqual({ rate: 1.5, keepsPitch: false });
+  await playSource(player, { videoId: "second" });
+  await expect.poll(() => speed(player)).toEqual(NIGHTCORE);
+});
+
+test("keeps working in the miniplayer", async ({ player, pageErrors }) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await player.evaluate(async () => {
+    history.pushState(null, "", "/");
+    const miniplayer = document.createElement("ytd-miniplayer");
+    document.body.append(miniplayer);
+    const moved = document.querySelector("#movie_player");
+    if (moved) miniplayer.append(moved);
+    await document.querySelector("video")?.play();
+  });
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+
+  await playSource(player, { videoId: "second" });
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(ORIGINAL);
+  expect(pageErrors).toEqual([]);
+});
+
+test("keeps the speed chosen on YouTube when another setting is saved", async ({
+  chrome,
+  player,
+}) => {
+  await player.keyboard.press("Alt+KeyA");
+  await expect.poll(() => speed(player)).toEqual(SLOWED);
+  await chooseSpeed(player, 1.5);
+
+  const popup = await openPopup(chrome);
+  await popup.evaluate(() =>
+    globalThis.chrome.storage.local.set({ settings: { playbackRate: 0.85, keepPitch: true } }),
+  );
+  await expect.poll(() => speed(player)).toEqual({ rate: 1.5, keepsPitch: true });
+});
