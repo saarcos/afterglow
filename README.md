@@ -1,19 +1,19 @@
 # Afterglow
 
-Extensión de Chrome que aplica efectos de audio en vivo a YouTube. Está en fase de prueba: por ahora tiene un solo efecto, *slowed + reverb* con refuerzo de graves.
+A Chrome extension that applies audio effects to YouTube in real time. It is an early version: for now it has a single effect, slowed + reverb with a bass boost.
 
-## Probarla
+## Try it
 
-1. Ejecuta `npm install` y `npm run build`, que genera la carpeta `dist`.
-2. Abre `chrome://extensions` y activa el **Modo de desarrollador**.
-3. Pulsa **Cargar descomprimida** y elige la carpeta `dist`.
-4. Abre o recarga un video de YouTube y pulsa `Alt+A` para encender y apagar el efecto.
+1. Run `npm install` and `npm run build`, which creates the `dist` folder.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `dist` folder.
+4. Open or reload a YouTube video and press `Alt+A` to turn the effect on and off.
 
-Después de recompilar, recarga la extensión en `chrome://extensions` y también la página de YouTube.
+After rebuilding, reload the extension in `chrome://extensions` and the YouTube page too.
 
-## Más
+## More
 
 - [Plan](docs/plan.md)
-- [Cómo funciona el audio](docs/audio.md)
-- [Estándares](docs/standards.md)
-- [Requisitos](IMPLEMENTATION.md)
+- [How the audio works](docs/audio.md)
+- [Standards](docs/standards.md)
+- [Requirements](IMPLEMENTATION.md)

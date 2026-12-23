@@ -1,33 +1,34 @@
 # Afterglow
 
-Extensión de Chrome que aplica efectos de audio en vivo a YouTube.
+A Chrome extension that applies audio effects to YouTube in real time.
 
-- `IMPLEMENTATION.md`: qué debe hacer el producto.
-- `docs/plan.md`: tickets y en qué fase estamos.
-- `docs/standards.md`: arquitectura, reglas y antipatrones. Es obligatorio.
-- `docs/audio.md`: cómo funciona el audio, explicado para alguien que no viene de ese mundo.
+- `IMPLEMENTATION.md`: what the product must do.
+- `docs/plan.md`: tickets and current phase.
+- `docs/standards.md`: architecture, rules and antipatterns. Mandatory.
+- `docs/audio.md`: how the audio works, explained for someone new to it.
 
-## Antes de escribir código
+## Before writing code
 
-1. Lee `docs/standards.md` completo y el ticket que toca en `docs/plan.md`.
-2. Trabaja solo ese ticket. No empieces una fase si la decisión que la abre sigue pendiente.
-3. Explícale a Sebastián qué se consigue, la arquitectura, los matices y las decisiones que necesitas de él, como indica la sección 5 de los estándares.
-4. Crea una rama desde `main`: `feature/`, `fix/`, `docs/` o `chore/`. Nunca hagas push directo a `main`.
+1. Read all of `docs/standards.md` and the current ticket in `docs/plan.md`.
+2. Work on that ticket only. Do not start a phase while the decision that opens it is pending.
+3. Explain to Sebastián what the ticket achieves, the architecture, the nuances and the decisions you need from them, as section 5 of the standards describes. Talk to them in Spanish.
+4. Create a branch from `main`: `feature/`, `fix/`, `docs/` or `chore/`. Never push directly to `main`.
 
-## Comandos
+## Commands
 
-| Comando | Uso |
+| Command | Use |
 |---|---|
-| `npm install` | Instala dependencias |
-| `npm run dev` | Compila en `dist/` y recompila con cada cambio |
-| `npm run build` | Compila en `dist/` una vez |
-| `npm run check` | Lint, tipos y tests unitarios. Debe pasar antes de cerrar un ticket |
-| `npm run test:e2e` | Prueba el motor y la extensión en Chromium. La primera vez, ejecuta `npx playwright install chromium` |
+| `npm install` | Installs dependencies |
+| `npm run dev` | Builds into `dist/` and rebuilds on every change |
+| `npm run build` | Builds into `dist/` once |
+| `npm run check` | Lint, types and unit tests. Must pass before closing a ticket |
+| `npm run test:e2e` | Tests the engine and the extension in Chromium. The first time, run `npx playwright install chromium` |
 
-## Reglas que más se olvidan
+## Most forgotten rules
 
-- El código no lleva comentarios, salvo los casos de la sección 3 de los estándares.
-- Un error de lint se arregla en el código. No se relaja la regla ni se desactiva.
-- Entre capas se importa con `@/`, por ejemplo `@/core/effect-settings`.
-- No se agregan dependencias ni permisos sin preguntar a Sebastián. Las aprobadas se instalan con `npm install --save-exact`.
-- Sebastián quiere entender lo que se construye. Cierra cada ticket con la explicación que pide la sección 5 de los estándares.
+- Code has no comments, except for the cases in section 3 of the standards.
+- A lint error is fixed in the code. The rule is never relaxed or disabled.
+- Imports between layers use `@/`, for example `@/core/effect-settings`.
+- No dependency or permission is added without asking Sebastián. Approved ones are installed with `npm install --save-exact`.
+- Sebastián wants to understand what is being built. Close every ticket with the explanation that section 5 of the standards asks for.
+- Everything in the repository is in English: code, docs, commits, issues and pull requests.

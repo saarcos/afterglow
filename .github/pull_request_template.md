@@ -1,7 +1,7 @@
-## Qué se consigue
+## What it achieves
 
-## Cómo funciona
+## How it works
 
-## Cómo probarlo
+## How to try it
 
-## Qué quedó sin comprobar
+## What was not verified

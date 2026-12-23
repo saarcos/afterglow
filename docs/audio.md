@@ -1,52 +1,52 @@
-# Cómo funciona el audio
+# How the audio works
 
-## La idea
+## The idea
 
-La Web Audio API funciona como una cadena de pedales de guitarra. El sonido entra por un lado, pasa por cajas llamadas nodos y sale por los parlantes. Cada nodo hace una sola cosa.
+The Web Audio API works like a chain of guitar pedals. Sound comes in on one side, goes through boxes called nodes and comes out of the speakers. Each node does one thing.
 
 ```
-                 ┌──────────────── original ────────────────────────────┐
-video ─► entrada ┤                                                      ├─► parlantes
-                 └► margen ─► graves ─┬─► directo ─────────┬─► limitador ┘
-                                      └► retardo ► reverb ─┘
+                 ┌──────────────── original ───────────────────────────┐
+video ─► input ──┤                                                     ├─► speakers
+                 └► headroom ─► bass ─┬─► direct ─────────┬─► limiter ─┘
+                                      └► delay ► reverb ──┘
 ```
 
-Hay dos caminos siempre conectados. Encender el efecto baja el volumen del camino original y sube el del procesado. Está en `src/audio/effect-engine.ts`.
+Both paths are always connected. Turning the effect on lowers the volume of the original path and raises the processed one. See `src/audio/effect-engine.ts`.
 
-## Los conceptos
+## The concepts
 
-**Muestras.** El audio digital es una lista de números, unos 48.000 por segundo, entre -1 y 1. Un efecto es una operación sobre esa lista.
+**Samples.** Digital audio is a list of numbers, about 48,000 per second, between -1 and 1. An effect is an operation on that list.
 
-**Velocidad y tono.** Un disco que gira más lento suena más grave. Eso es *slowed*: menos velocidad con el tono atado a ella. *Nightcore* es lo contrario. A 0,85x el tono baja casi 3 semitonos. Los navegadores corrigen el tono al cambiar la velocidad, así que lo apagamos con `preservesPitch = false`. Esto lo hace el `<video>`, no la cadena de nodos, y por eso está en `src/youtube/player-effect.ts`.
+**Speed and pitch.** A record that spins slower sounds deeper. That is *slowed*: less speed, with the pitch tied to it. *Nightcore* is the opposite. At 0.85x the pitch drops by almost 3 semitones. Browsers correct the pitch when the speed changes, so we turn that off with `preservesPitch = false`. The `<video>` does this, not the chain of nodes, which is why it lives in `src/youtube/player-effect.ts`.
 
-**Hz y decibelios.** Los Hz dicen qué tan grave o agudo es un sonido: un bajo está cerca de 50 a 200 Hz y el brillo de los platillos, por encima de 5.000. Los decibelios miden volumen: +6 dB duplica la señal.
+**Hz and decibels.** Hz say how low or high a sound is: a bass sits around 50 to 200 Hz, and the shine of cymbals is above 5,000. Decibels measure volume: +6 dB doubles the signal.
 
-**Graves (*bass boost*).** Un filtro *low shelf* sube todo lo que está por debajo de una frecuencia y deja igual el resto. Usamos +6 dB por debajo de unos 110 Hz.
+**Bass boost.** A *low shelf* filter raises everything below a frequency and leaves the rest alone. We use +6 dB below about 110 Hz.
 
-**Reverb.** Es el eco de una habitación. Si das un aplauso en una iglesia y grabas lo que queda sonando, tienes su *respuesta al impulso*. Un nodo llamado *convolver* aplica esa grabación a cada muestra de la canción. Nosotros la fabricamos con ruido que se apaga poco a poco, en `src/core/impulse-response.ts`:
+**Reverb.** It is the echo of a room. Clap in a church and record what keeps ringing, and you have its *impulse response*. A node called a *convolver* applies that recording to every sample of the song. We build ours from noise that fades away, in `src/core/impulse-response.ts`:
 
-- *Cola*: cuánto tarda en apagarse. Ahora 2,8 segundos.
-- *Pre-retardo*: la pausa antes del eco. Mantiene clara la voz. Ahora 25 ms.
-- *Brillo*: cuántos agudos tiene el eco. Con menos, suena más cálido.
-- *Mezcla*: cuánto eco se oye frente al sonido directo. Ahora 35 %.
+- *Tail*: how long it takes to fade. Now 2.8 seconds.
+- *Pre-delay*: the pause before the echo. It keeps the voice clear. Now 25 ms.
+- *Brightness*: how much treble the echo has. Less sounds warmer.
+- *Mix*: how much echo you hear compared to the direct sound. Now 35%.
 
-**Limitador.** Si la suma de efectos pasa de 1, el sonido se recorta y se oye roto. El limitador baja el volumen en los picos. El *margen* del inicio baja un poco la señal para que el limitador trabaje menos.
+**Limiter.** If the sum of the effects goes past 1, the sound is cut off and breaks up. The limiter lowers the volume at the peaks. The *headroom* at the start lowers the signal a little so the limiter has less to do.
 
-**Rampas.** Un salto brusco en el volumen se oye como un chasquido. Por eso todo cambio se hace en unas centésimas de segundo.
+**Ramps.** A sudden jump in volume is heard as a click. That is why every change is spread over a few hundredths of a second.
 
-## Las reglas de Chrome
+## Chrome's rules
 
-- El audio solo puede activarse después de un clic o una tecla. El atajo cumple esa función.
-- Un `<video>` se conecta a la cadena una sola vez y ya no vuelve a su salida normal. Apagar el efecto significa usar el camino original de la cadena.
+- Audio can only start after a click or a key press. The shortcut does that job.
+- A `<video>` is connected to the chain once and never goes back to its normal output. Turning the effect off means using the chain's original path.
 
-## Para experimentar
+## Experiment
 
-Cambia un valor a la vez en `src/core/effect-settings.ts`, compila, recarga la extensión y la página, y compara:
+Change one value at a time in `src/core/effect-settings.ts`, build, reload the extension and the page, and compare:
 
-| Prueba | Qué vas a notar |
+| Try | What you will notice |
 |---|---|
-| `playbackRate` en 0.75 y luego en 1.25 | De muy lento a nightcore |
-| `keepPitch: true` | Más lento, pero con la voz en su tono |
-| `mix` en 0.1 y luego en 0.7 | De una sala pequeña a sonar lejos |
-| `tailSeconds` en 0.8 y luego en 6 | De un cuarto a una catedral |
-| `gainDb` en 0 y luego en 12 | Sin refuerzo de graves, y con demasiado |
+| `playbackRate` at 0.75 and then 1.25 | From very slow to nightcore |
+| `keepPitch: true` | Slower, but with the voice at its own pitch |
+| `mix` at 0.1 and then 0.7 | From a small room to sounding far away |
+| `tailSeconds` at 0.8 and then 6 | From a bedroom to a cathedral |
+| `gainDb` at 0 and then 12 | No bass boost, and too much of it |

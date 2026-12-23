@@ -1,117 +1,117 @@
 # Plan
 
-Cada ticket se trabaja en su propio thread, rama y pull request, como indica la sección 5 de `standards.md`.
+Each ticket has its own thread, branch and pull request, as section 5 of `standards.md` describes.
 
-| Ticket | Resultado | Depende de | Estado |
+| Ticket | Result | Depends on | Status |
 |---|---|---|---|
-| **Fase 1: versión preliminar** | | | **Aprobada el 2026-12-23** |
-| T-01 | Un efecto fijo que se enciende con `Alt+A` | | Hecho |
-| **Fase 2: motor completo** | | | |
-| T-02 | Parámetros, rangos y los seis presets | T-01 | Siguiente |
-| T-03 | Todos los efectos, ajustables en vivo | T-02 | Pendiente |
-| T-04 | Comportamiento correcto con anuncios, miniplayer y en vivo | T-03 | Pendiente |
-| **Fase 3: popup funcional** | | | |
-| T-05 | Ajustes guardados y comunicación con la página | T-03 | Pendiente |
-| T-06 | Popup con todos los controles | T-05 | Pendiente |
-| T-07 | Presets propios | T-06 | Pendiente |
-| **Fase 4: diseño y publicación** | | | |
-| T-08 | Diseño cuidado del popup | Decisión de la fase 3 | Pendiente |
-| T-09 | Publicación en la Chrome Web Store | T-08 y decisión de publicar | Pendiente |
+| **Phase 1: preliminary version** | | | **Approved on 2026-12-23** |
+| T-01 | One fixed effect toggled with `Alt+A` | | Done |
+| **Phase 2: full engine** | | | |
+| T-02 | Parameters, ranges and the six presets | T-01 | Next |
+| T-03 | All effects, adjustable live | T-02 | Pending |
+| T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Pending |
+| **Phase 3: working popup** | | | |
+| T-05 | Saved settings and communication with the page | T-03 | Pending |
+| T-06 | Popup with all the controls | T-05 | Pending |
+| T-07 | Custom presets | T-06 | Pending |
+| **Phase 4: design and publishing** | | | |
+| T-08 | Polished popup design | Phase 3 decision | Pending |
+| T-09 | Chrome Web Store release | T-08 and the decision to publish | Pending |
 
 ```
 T-01 ─► T-02 ─► T-03 ─┬─► T-04 ──────────────────┐
-                      └─► T-05 ─► T-06 ─► T-07 ──┴─► decisión ─► T-08 ─► T-09
+                      └─► T-05 ─► T-06 ─► T-07 ──┴─► decision ─► T-08 ─► T-09
 ```
 
-T-04 y T-05 pueden ir en paralelo. Los demás van en orden.
+T-04 and T-05 can run in parallel. The rest go in order.
 
-## Fase 1: versión preliminar
+## Phase 1: preliminary version
 
-**T-01. Base y prueba de concepto.** Un solo efecto con valores fijos en `src/core/effect-settings.ts`.
+**T-01. Foundation and proof of concept.** A single effect with fixed values in `src/core/effect-settings.ts`.
 
-### Prueba de escucha
+### Listening test
 
-Se repite después de cada ticket que cambie el sonido, con canciones conocidas y audífonos:
+Repeated after every ticket that changes the sound, with familiar songs and headphones:
 
-- [ ] El efecto suena mejor que el original en varias de ellas.
-- [ ] La imagen y el sonido van juntos. Se nota mejor en un video donde alguien canta a cámara.
-- [ ] Sigue funcionando al pasar a otro video desde recomendados, una lista y el buscador.
-- [ ] No hay chasquidos al encender y apagar, ni distorsión en las partes fuertes.
-- [ ] Un anuncio en medio no deja el efecto roto.
+- [ ] The effect sounds better than the original on several of them.
+- [ ] Picture and sound stay together. It is easiest to notice when someone sings to the camera.
+- [ ] It keeps working when moving to another video from recommendations, a playlist and search.
+- [ ] There are no clicks when toggling, and no distortion in the loud parts.
+- [ ] An ad in the middle does not leave the effect broken.
 
-**Decisión (2026-12-23):** seguir. Sebastián la probó en YouTube y suena tan bien como la extensión que ya usaba.
+**Decision (2026-12-23):** continue. Sebastián tried it on YouTube and it sounds as good as the extension already in use.
 
-## Fase 2: motor completo
+## Phase 2: full engine
 
-### T-02. Parámetros y presets
+### T-02. Parameters and presets
 
-- **Se consigue:** una única definición de qué se puede ajustar, entre qué límites y con qué valores.
-- **Incluye:** todos los parámetros de la sección 2 de `IMPLEMENTATION.md`, con unidad, rango y valor por defecto; los seis presets incluidos; una función que valida y completa un ajuste incompleto o viejo.
-- **No incluye:** cambios en el sonido ni en la interfaz.
-- **A tener en cuenta:** el motor, el popup y los datos guardados dependen de esta forma. Cambiarla después cuesta más.
-- **Posible decisión:** qué carácter debe tener cada preset. Los valores se afinan de oído en T-06.
-- **Terminado cuando:** todos los presets están dentro de rango y un ajuste guardado con campos faltantes, sobrantes o inválidos se convierte en uno utilizable.
+- **Achieves:** a single definition of what can be adjusted, within which limits and with which values.
+- **Includes:** every parameter in section 2 of `IMPLEMENTATION.md`, with unit, range and default; the six built-in presets; a function that validates and completes an incomplete or old setting.
+- **Does not include:** changes to the sound or the interface.
+- **Keep in mind:** the engine, the popup and the saved data depend on this shape. Changing it later costs more.
+- **Possible decision:** the character of each preset. The values are tuned by ear in T-06.
+- **Done when:** every preset is within range, and a saved setting with missing, extra or invalid fields becomes a usable one.
 
-### T-03. Efectos ajustables en vivo
+### T-03. Effects adjustable live
 
-- **Se consigue:** un motor que recibe un ajuste nuevo mientras suena la música.
-- **Incluye:** filtro de agudos, volumen de salida y actualización de todos los parámetros.
-- **A tener en cuenta:** la duración y el brillo de la reverb no se pueden mover como un volumen. Hay que fabricar otra cola y cruzarla con la anterior, sin hacerlo en cada paso del deslizador.
-- **Terminado cuando:** los tests miden que ningún parámetro produce chasquidos al cambiar, y que los extremos combinados no distorsionan.
+- **Achieves:** an engine that accepts new settings while the music plays.
+- **Includes:** treble filter, output volume and updates to every parameter.
+- **Keep in mind:** the reverb's length and brightness cannot be moved like a volume. Another tail has to be built and crossfaded with the previous one, without doing it on every step of the slider.
+- **Done when:** tests measure that no parameter clicks when it changes, and that combined extremes do not distort.
 
-### T-04. Casos de YouTube
+### T-04. YouTube cases
 
-- **Se consigue:** que el efecto se comporte bien fuera del caso simple.
-- **Incluye:** anuncios, miniplayer, listas, transmisiones en vivo y cambios de velocidad hechos desde el menú de YouTube.
-- **A tener en cuenta:** es probable que anuncios y video compartan el mismo elemento, y que hoy un anuncio también suene lento. Se comprueba primero en YouTube real.
-- **Posibles decisiones:** si los anuncios llevan efecto, y quién gana cuando el usuario cambia la velocidad desde YouTube.
-- **Terminado cuando:** cada caso tiene un comportamiento definido, un test sobre la página de prueba y una comprobación a mano en YouTube.
+- **Achieves:** an effect that behaves well beyond the simple case.
+- **Includes:** ads, miniplayer, playlists, live streams and speed changes made from YouTube's menu.
+- **Keep in mind:** ads and videos probably share the same element, so today an ad probably sounds slowed too. This is checked on real YouTube first.
+- **Possible decisions:** whether ads get the effect, and who wins when the user changes the speed from YouTube.
+- **Done when:** each case has a defined behavior, a test on the test page and a manual check on YouTube.
 
-La fase 3 no espera una decisión: los presets se juzgan mejor con el popup en la mano.
+Phase 3 does not wait for a decision: presets are easier to judge with the popup at hand.
 
-## Fase 3: popup funcional
+## Phase 3: working popup
 
-### T-05. Guardado y comunicación
+### T-05. Saving and communication
 
-- **Se consigue:** que el ajuste sobreviva a cerrar Chrome y que el popup pueda hablar con la página.
-- **Incluye:** la capa `platform`, el último ajuste en `chrome.storage` y el estado de la página: sin video, falta activar el audio, encendido o apagado.
-- **Permiso nuevo:** `storage`.
-- **A tener en cuenta:** puede haber varias pestañas de YouTube abiertas, y un clic en el popup no cuenta como interacción con la página para activar el audio.
-- **Posibles decisiones:** si el efecto se enciende solo al abrir otro video o al volver a Chrome, y si el ajuste es común a todas las pestañas.
-- **Terminado cuando:** el ajuste se recupera al recargar y al reiniciar Chrome, y los datos dañados no rompen nada.
+- **Achieves:** settings that survive closing Chrome, and a popup that can talk to the page.
+- **Includes:** the `platform` layer, the last setting in `chrome.storage` and the page's status: no video, audio not activated yet, on or off.
+- **New permission:** `storage`.
+- **Keep in mind:** there may be several YouTube tabs open, and a click in the popup does not count as an interaction with the page for activating audio.
+- **Possible decisions:** whether the effect turns itself on when opening another video or returning to Chrome, and whether the setting is shared by all tabs.
+- **Done when:** the setting is restored after reloading and after restarting Chrome, and damaged data breaks nothing.
 
-### T-06. Popup con controles
+### T-06. Popup with controls
 
-- **Se consigue:** usar todo sin tocar código.
-- **Incluye:** encender y apagar, los seis presets, un control por parámetro con su unidad y avisos de estado. Estilo mínimo, sin diseño final.
-- **Dependencias nuevas:** `react`, `react-dom`, sus tipos y `eslint-plugin-react-hooks`.
-- **A tener en cuenta:** los componentes solo reciben datos y callbacks, para reutilizarlos en la web.
-- **Posible decisión:** los valores finales de los presets, escuchándolos.
-- **Terminado cuando:** cada control se oye al moverlo y los seis presets suenan claramente distintos.
+- **Achieves:** using everything without touching code.
+- **Includes:** on/off, the six presets, one control per parameter with its unit, and status notices. Minimal styling, no final design.
+- **New dependencies:** `react`, `react-dom`, their types and `eslint-plugin-react-hooks`.
+- **Keep in mind:** components only receive data and callbacks, so the web version can reuse them.
+- **Possible decision:** the final preset values, by listening to them.
+- **Done when:** every control is heard as it moves, and the six presets sound clearly different.
 
-### T-07. Presets propios
+### T-07. Custom presets
 
-- **Se consigue:** guardar tus combinaciones.
-- **Incluye:** guardar con nombre, aplicar, renombrar y borrar. Los incluidos no se modifican.
-- **Posibles decisiones:** qué pasa con un nombre repetido y si borrar pide confirmación.
-- **Terminado cuando:** los presets sobreviven a reiniciar Chrome.
+- **Achieves:** saving your own combinations.
+- **Includes:** saving with a name, applying, renaming and deleting. Built-in presets cannot be changed.
+- **Possible decisions:** what happens with a repeated name, and whether deleting asks for confirmation.
+- **Done when:** presets survive restarting Chrome.
 
-**Decisión de la fase:** recorrer la sección 9 de `IMPLEMENTATION.md` y usarla unos días. Después: pulir, pasar al diseño o parar.
+**Phase decision:** go through section 9 of `IMPLEMENTATION.md` and use it for a few days. Then: refine, move on to design or stop.
 
-## Fase 4: diseño y publicación
+## Phase 4: design and publishing
 
-### T-08. Diseño del popup
+### T-08. Popup design
 
-- **Se consigue:** que no parezca una extensión improvisada.
-- **Decisión previa:** Sebastián elige una dirección visual entre propuestas antes de escribir código.
+- **Achieves:** an extension that does not look improvised.
+- **Decision first:** Sebastián picks a visual direction from proposals before any code is written.
 
-### T-09. Publicación
+### T-09. Publishing
 
-- **Solo si se decide publicar.**
-- **Incluye:** ícono, textos, capturas, política de privacidad y ficha de la tienda. Enviarla a revisión lo aprueba Sebastián.
+- **Only if the decision is to publish.**
+- **Includes:** icon, texts, screenshots, privacy policy and store listing. Sebastián approves sending it for review.
 
-## Después: versión web
+## Later: web version
 
-Procesa archivos propios y permite descargar el resultado. Reutiliza `core`, `audio` y `ui`: el mismo motor que hoy suena en vivo se ejecuta sobre un `OfflineAudioContext`, que calcula el audio sin reproducirlo. Los tests del motor ya lo usan así. La velocidad es la excepción: en YouTube la cambia el `<video>`, y en la web habrá que resolverla aparte.
+It processes the user's own files and lets them download the result. It reuses `core`, `audio` and `ui`: the same engine that plays live today runs on an `OfflineAudioContext`, which calculates the audio without playing it. The engine tests already use it this way. Speed is the exception: on YouTube the `<video>` changes it, and the web version will have to solve it separately.
 
-Se divide en tickets cuando termine la fase 4. No incluye descargar audio de YouTube, que sigue fuera de alcance.
+It is split into tickets when phase 4 ends. It does not include downloading audio from YouTube, which stays out of scope.
