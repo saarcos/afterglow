@@ -122,6 +122,7 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
   - Matte graphite with a landscape across the top. The landscape is drawn from the settings, so it shows what each control does to someone who knows no audio.
   - Horizontal sliders. Knobs were discarded because some were awkward to move.
   - At night, with a moon, when the effect is off.
+  - The icon is a sun crossed by waves. Its sources are in `assets/`. The 16 px version has two waves instead of three, so they stay apart.
 - **Also:**
   - The landscape shows the settings, not the song. It does not listen to the audio.
   - Frequencies from 1,000 Hz up are written in kHz.
@@ -133,7 +134,7 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 ### T-09. Publishing
 
 - **Only if the decision is to publish.**
-- **Includes:** icon, texts, screenshots, privacy policy and store listing. Sebastián approves sending it for review.
+- **Includes:** texts, screenshots, privacy policy and store listing. Sebastián approves sending it for review.
 
 ## Later: web version
 
