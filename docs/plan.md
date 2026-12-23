@@ -12,7 +12,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-04 | Correct behavior with ads, miniplayer and live streams | T-03 | Done |
 | **Phase 3: working popup** | | | |
 | T-05 | Saved settings and communication with the page | T-03 | Done |
-| T-06 | Popup with all the controls | T-05 | In review |
+| T-06 | Popup with all the controls | T-05 | Done |
 | T-07 | Custom presets | T-06 | Pending |
 | **Phase 4: design and publishing** | | | |
 | T-08 | Polished popup design | Phase 3 decision | Pending |
@@ -92,7 +92,7 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 - **New dependencies:** `react`, `react-dom`, their types and `eslint-plugin-react-hooks`.
 - **Keep in mind:** components only receive data and callbacks, so the web version can reuse them.
 - **Decisions (2026-12-23):** React and its supporting packages are approved, and `Alt+S` stays.
-- **Pending decision:** the final preset values. Sebastián tunes them by ear with the popup.
+- **Postponed:** the final preset values. Sebastián tunes them by ear with the popup, and they go in a later pull request.
 - **Done when:** every control is heard as it moves, and the six presets sound clearly different.
 
 ### T-07. Custom presets
