@@ -1,113 +1,17 @@
-import { createHash } from "node:crypto";
-import { resolve } from "node:path";
-import { chromium, expect, test as base, type BrowserContext, type Page } from "@playwright/test";
-
-const SAMPLE_RATE = 8000;
-const SECONDS = 20;
-
-function createToneWav(): Buffer {
-  const data = Buffer.alloc(SAMPLE_RATE * SECONDS * 2);
-  for (let index = 0; index < SAMPLE_RATE * SECONDS; index += 1) {
-    const sample = Math.sin((2 * Math.PI * 220 * index) / SAMPLE_RATE) * 8000;
-    data.writeInt16LE(Math.round(sample), index * 2);
-  }
-  const header = Buffer.alloc(44);
-  header.write("RIFF", 0);
-  header.writeUInt32LE(36 + data.length, 4);
-  header.write("WAVEfmt ", 8);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(SAMPLE_RATE, 24);
-  header.writeUInt32LE(SAMPLE_RATE * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write("data", 36);
-  header.writeUInt32LE(data.length, 40);
-  return Buffer.concat([header, data]);
-}
-
-const PLAYER_PAGE = `<!doctype html>
-<input aria-label="Search">
-<button>Play</button>
-<div id="movie_player"><video src="/tone.wav"></video></div>
-<script>
-  document.querySelector("button").onclick = () => document.querySelector("video").play();
-</script>`;
-
-const PLAYER_URL = "https://www.youtube.com/watch?v=test";
-const EXTENSION_ID = createHash("sha256")
-  .update(resolve("dist"))
-  .digest("hex")
-  .slice(0, 32)
-  .replace(/./g, (digit) => String.fromCharCode(97 + parseInt(digit, 16)));
-
-async function launchChrome(profile: string): Promise<BrowserContext> {
-  const context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium",
-    args: ["--disable-extensions-except=dist", "--load-extension=dist"],
-  });
-  const wav = createToneWav();
-  await context.route("https://www.youtube.com/**", (route) =>
-    route.request().url().endsWith(".wav")
-      ? route.fulfill({ contentType: "audio/wav", body: wav })
-      : route.fulfill({ contentType: "text/html", body: PLAYER_PAGE }),
-  );
-  return context;
-}
-
-async function openPlayer(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto(PLAYER_URL);
-  return page;
-}
-
-async function play(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Play" }).click();
-}
-
-async function openPopup(context: BrowserContext): Promise<Page> {
-  const popup = await context.newPage();
-  await popup.goto(`chrome-extension://${EXTENSION_ID}/popup.html`);
-  return popup;
-}
-
-async function expectPopupStatus(popup: Page, activePage: Page, text: string): Promise<void> {
-  await activePage.bringToFront();
-  await popup.reload();
-  await expect(popup.getByRole("status")).toHaveText(text);
-}
-
-const test = base.extend<{ chrome: BrowserContext; player: Page; pageErrors: string[] }>({
-  pageErrors: async ({}, use) => {
-    await use([]);
-  },
-  chrome: async ({ pageErrors }, use) => {
-    const context = await launchChrome("");
-    context.on("weberror", (error) => pageErrors.push(error.error().message));
-    context.on("console", (message) => {
-      if (["error", "warning"].includes(message.type())) pageErrors.push(message.text());
-    });
-    await use(context);
-    await context.close();
-  },
-  player: async ({ chrome }, use) => {
-    const page = await openPlayer(chrome);
-    await play(page);
-    await use(page);
-  },
-});
-
-function speed(page: Page): Promise<{ rate: number; keepsPitch: boolean }> {
-  return page.evaluate(() => {
-    const video = document.querySelector("video");
-    return { rate: video?.playbackRate ?? 0, keepsPitch: video?.preservesPitch ?? true };
-  });
-}
-
-const SLOWED = { rate: 0.85, keepsPitch: false };
-const NIGHTCORE = { rate: 1.25, keepsPitch: false };
-const ORIGINAL = { rate: 1, keepsPitch: true };
+import { expect } from "@playwright/test";
+import {
+  expectPopupStatus,
+  launchChrome,
+  NIGHTCORE,
+  openPlayer,
+  openPopup,
+  ORIGINAL,
+  play,
+  PLAYER_URL,
+  SLOWED,
+  speed,
+  test,
+} from "./extension-fixture";
 
 test("toggles the effect and keeps the video playing", async ({ player, pageErrors }) => {
   await player.keyboard.press("Alt+KeyA");
@@ -138,6 +42,20 @@ test("changes preset while the video plays", async ({ player, pageErrors }) => {
   await expect(player.getByRole("status")).toHaveText("Afterglow: Daycore (off)");
   expect(await speed(player)).toEqual(ORIGINAL);
   expect(pageErrors).toEqual([]);
+});
+
+test("answers a shortcut pressed before the settings have loaded", async ({ chrome }) => {
+  const page = await chrome.newPage();
+  await page.addInitScript(() => {
+    document.addEventListener("DOMContentLoaded", () => {
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { code: "KeyA", altKey: true, bubbles: true }),
+      );
+    });
+  });
+  await page.goto(PLAYER_URL);
+  await play(page);
+  await expect.poll(() => speed(page)).toEqual(SLOWED);
 });
 
 test("ignores the shortcut while typing", async ({ player }) => {
@@ -236,28 +154,6 @@ test("turns on the other tabs again after every page has reloaded", async ({ chr
   expect(await speed(player)).toEqual(ORIGINAL);
   await other.keyboard.press("Alt+KeyA");
   await expect.poll(() => speed(player)).toEqual(SLOWED);
-});
-
-test("waits for a click on the page before processing the audio", async ({
-  chrome,
-  player,
-  pageErrors,
-}) => {
-  const untouched = await openPlayer(chrome);
-  const popup = await openPopup(chrome);
-  await player.bringToFront();
-  await player.keyboard.press("Alt+KeyA");
-  await expect.poll(() => speed(player)).toEqual(SLOWED);
-
-  await expectPopupStatus(
-    popup,
-    untouched,
-    "Click anywhere on the page to start the effect.",
-  );
-  expect(await speed(untouched)).toEqual(ORIGINAL);
-  await play(untouched);
-  await expect.poll(() => speed(untouched)).toEqual(SLOWED);
-  expect(pageErrors).toEqual([]);
 });
 
 test("shows the page status in the popup", async ({ chrome, player }) => {

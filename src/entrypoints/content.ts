@@ -35,17 +35,22 @@ function reportFailure(message: string): (error: unknown) => void {
   };
 }
 
-function start(settings: EffectSettings): void {
+function connectEffect(settings: EffectSettings) {
   const effect = new PlayerEffect(settings);
   const readStatus = () => effect.readStatus(findPlayerVideo());
 
-  const toggle = async () => {
-    if (findPlayerVideo()) {
+  const switchEffect = async () => {
+    const video = findPlayerVideo();
+    if (video) {
       const enabled = !effect.isEnabled;
       shareSwitch(enabled).catch(reportFailure(SAVE_FAILURE));
-      await effect.setEnabled(enabled, findPlayerVideo());
+      await effect.setEnabled(enabled, video);
     }
     notice.show(STATUS_NOTICES[readStatus()]);
+  };
+
+  const toggle = () => {
+    switchEffect().catch(reportFailure(VIDEO_FAILURE));
   };
 
   const selectNextPreset = () => {
@@ -59,7 +64,6 @@ function start(settings: EffectSettings): void {
     effect.follow(video).catch(reportFailure(VIDEO_FAILURE));
   };
 
-  answerStatusRequests(readStatus);
   onSettingsSaved((saved) => {
     effect.update(saved, findPlayerVideo());
   });
@@ -70,14 +74,25 @@ function start(settings: EffectSettings): void {
     const video = findPlayerVideo();
     if (video && readStatus() === "needs-activation") follow(video);
   });
-  onShortcut("KeyA", () => {
-    toggle().catch(reportFailure(VIDEO_FAILURE));
-  });
-  onShortcut("KeyS", selectNextPreset);
   onPlayerVideoEvent("playing", follow);
   onPlayerVideoEvent("ratechange", (video) => {
     effect.applySpeed(video);
   });
+
+  return { readStatus, toggle, selectNextPreset };
 }
 
-loadSettings().then(start).catch(reportFailure(LOAD_FAILURE));
+const connected = loadSettings().then(connectEffect);
+
+connected.catch(reportFailure(LOAD_FAILURE));
+answerStatusRequests(async () => (await connected).readStatus());
+onShortcut("KeyA", () => {
+  connected.then(({ toggle }) => {
+    toggle();
+  }).catch(reportFailure(LOAD_FAILURE));
+});
+onShortcut("KeyS", () => {
+  connected.then(({ selectNextPreset }) => {
+    selectNextPreset();
+  }).catch(reportFailure(LOAD_FAILURE));
+});

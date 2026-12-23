@@ -15,10 +15,18 @@ export function parsePageMessage(value: unknown): PageMessage | undefined {
   return undefined;
 }
 
-export function answerStatusRequests(readStatus: () => PageStatus): void {
+export function answerStatusRequests(readStatus: () => Promise<PageStatus>): void {
   chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
-    if (parsePageMessage(message)?.type !== "status-request") return;
-    respond({ type: "status", status: readStatus() } satisfies PageMessage);
+    if (parsePageMessage(message)?.type !== "status-request") return false;
+    readStatus()
+      .then((status) => {
+        respond({ type: "status", status } satisfies PageMessage);
+      })
+      .catch((error: unknown) => {
+        console.error("Afterglow could not answer the popup", error);
+        respond(undefined);
+      });
+    return true;
   });
 }
 
