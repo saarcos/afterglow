@@ -114,6 +114,7 @@ test("follows a replaced video element", async ({ player, pageErrors }) => {
 
 test("starts off with the last settings after a reload", async ({ player }) => {
   await player.keyboard.press("Alt+KeyA");
+  await expect(player.getByRole("status")).toHaveText("Afterglow: on");
   await player.keyboard.press("Alt+KeyS");
   await expect(player.getByRole("status")).toHaveText("Afterglow: Nightcore");
 
