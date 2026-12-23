@@ -16,4 +16,25 @@ export const BUILT_IN_PRESETS = {
       reverb: { mix: 0.35, tailSeconds: 2.8, preDelaySeconds: 0.025, brightnessHz: 5000 },
     },
   },
+  nightcore: {
+    name: "Nightcore",
+    settings: { ...NEUTRAL_SETTINGS, playbackRate: 1.25 },
+  },
+  daycore: {
+    name: "Daycore",
+    settings: { ...NEUTRAL_SETTINGS, playbackRate: 0.8 },
+  },
+  bassBoosted: {
+    name: "Bass boosted",
+    settings: { ...NEUTRAL_SETTINGS, bass: { gainDb: 12, frequencyHz: 100 } },
+  },
+  loFi: {
+    name: "Lo-fi",
+    settings: {
+      ...NEUTRAL_SETTINGS,
+      playbackRate: 0.95,
+      reverb: { mix: 0.15, tailSeconds: 1.2, preDelaySeconds: 0.01, brightnessHz: 3000 },
+      treble: { cutoffHz: 3500 },
+    },
+  },
 } satisfies Record<string, Preset>;
