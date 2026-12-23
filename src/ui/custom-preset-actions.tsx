@@ -1,29 +1,23 @@
 import { useState } from "react";
 import { checkPresetName } from "@/core/custom-presets";
-import type { EffectSettings } from "@/core/effect-settings";
 import type { Preset } from "@/core/presets";
 import { Confirmation } from "@/ui/confirmation";
 import { NAME_PROBLEMS } from "@/ui/name-problems";
-import { PresetButton } from "@/ui/preset-button";
 import { PresetNameForm } from "@/ui/preset-name-form";
 
-interface CustomPresetRowProps {
+interface CustomPresetActionsProps {
   readonly preset: Preset;
   readonly others: readonly Preset[];
-  readonly selected: boolean;
-  readonly onSelect: (settings: EffectSettings) => void;
   readonly onRename: (name: string) => void;
   readonly onDelete: () => void;
 }
 
-export function CustomPresetRow({
+export function CustomPresetActions({
   preset,
   others,
-  selected,
-  onSelect,
   onRename,
   onDelete,
-}: CustomPresetRowProps) {
+}: CustomPresetActionsProps) {
   const [mode, setMode] = useState<"idle" | "renaming" | "deleting">("idle");
   const returnToIdle = () => {
     setMode("idle");
@@ -51,7 +45,7 @@ export function CustomPresetRow({
   if (mode === "deleting") {
     return (
       <Confirmation
-        question={`Delete "${preset.name}"? This cannot be undone.`}
+        question={`Delete "${preset.name}"?`}
         confirmLabel="Delete"
         onConfirm={onDelete}
         onCancel={returnToIdle}
@@ -60,7 +54,7 @@ export function CustomPresetRow({
   }
   return (
     <>
-      <PresetButton preset={preset} selected={selected} onSelect={onSelect} />
+      <p>{preset.name}</p>
       <button
         type="button"
         aria-label={`Rename ${preset.name}`}

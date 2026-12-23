@@ -1,12 +1,14 @@
 import { EFFECT_PARAMETERS, type EffectSettings } from "@/core/effect-settings";
+import type { ControlName } from "@/ui/control-hints";
 import { ParameterSlider } from "@/ui/parameter-slider";
 
 interface EffectControlsProps {
   readonly settings: EffectSettings;
   readonly onChange: (settings: EffectSettings) => void;
+  readonly onPoint: (control: ControlName) => void;
 }
 
-export function EffectControls({ settings, onChange }: EffectControlsProps) {
+export function EffectControls({ settings, onChange, onPoint }: EffectControlsProps) {
   const { bass, reverb, treble } = settings;
   const changeBass = (change: Partial<EffectSettings["bass"]>) => {
     onChange({ ...settings, bass: { ...bass, ...change } });
@@ -18,18 +20,19 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
   const isReverbNeutral = reverb.mix === EFFECT_PARAMETERS.reverb.mix.neutral;
 
   return (
-    <>
-      <fieldset>
-        <legend>Speed</legend>
-        <ParameterSlider
-          label="Speed"
-          parameter={EFFECT_PARAMETERS.playbackRate}
-          value={settings.playbackRate}
-          onChange={(playbackRate) => {
-            onChange({ ...settings, playbackRate });
-          }}
-        />
-        <label>
+    <div className="controls">
+      <ParameterSlider
+        label="Speed"
+        parameter={EFFECT_PARAMETERS.playbackRate}
+        value={settings.playbackRate}
+        onChange={(playbackRate) => {
+          onChange({ ...settings, playbackRate });
+        }}
+        onPoint={() => {
+          onPoint("speed");
+        }}
+      >
+        <label className="keep-pitch">
           <input
             type="checkbox"
             checked={settings.keepPitch}
@@ -39,15 +42,17 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
           />
           Keep original pitch
         </label>
-      </fieldset>
-      <fieldset>
-        <legend>Bass</legend>
+      </ParameterSlider>
+      <div role="group" aria-label="Tone and volume">
         <ParameterSlider
-          label="Boost"
+          label="Bass"
           parameter={EFFECT_PARAMETERS.bass.gainDb}
           value={bass.gainDb}
           onChange={(gainDb) => {
             changeBass({ gainDb });
+          }}
+          onPoint={() => {
+            onPoint("bass");
           }}
         />
         <ParameterSlider
@@ -58,16 +63,43 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
           onChange={(frequencyHz) => {
             changeBass({ frequencyHz });
           }}
+          onPoint={() => {
+            onPoint("below");
+          }}
         />
-      </fieldset>
-      <fieldset>
-        <legend>Reverb</legend>
         <ParameterSlider
-          label="Mix"
+          label="Treble"
+          parameter={EFFECT_PARAMETERS.treble.cutoffHz}
+          value={treble.cutoffHz}
+          onChange={(cutoffHz) => {
+            onChange({ ...settings, treble: { cutoffHz } });
+          }}
+          onPoint={() => {
+            onPoint("treble");
+          }}
+        />
+        <ParameterSlider
+          label="Volume"
+          parameter={EFFECT_PARAMETERS.outputGainDb}
+          value={settings.outputGainDb}
+          onChange={(outputGainDb) => {
+            onChange({ ...settings, outputGainDb });
+          }}
+          onPoint={() => {
+            onPoint("volume");
+          }}
+        />
+      </div>
+      <div role="group" aria-label="Reverb">
+        <ParameterSlider
+          label="Reverb"
           parameter={EFFECT_PARAMETERS.reverb.mix}
           value={reverb.mix}
           onChange={(mix) => {
             changeReverb({ mix });
+          }}
+          onPoint={() => {
+            onPoint("reverb");
           }}
         />
         <ParameterSlider
@@ -78,6 +110,9 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
           onChange={(tailSeconds) => {
             changeReverb({ tailSeconds });
           }}
+          onPoint={() => {
+            onPoint("tail");
+          }}
         />
         <ParameterSlider
           label="Pre-delay"
@@ -86,6 +121,9 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
           disabled={isReverbNeutral}
           onChange={(preDelaySeconds) => {
             changeReverb({ preDelaySeconds });
+          }}
+          onPoint={() => {
+            onPoint("preDelay");
           }}
         />
         <ParameterSlider
@@ -96,27 +134,11 @@ export function EffectControls({ settings, onChange }: EffectControlsProps) {
           onChange={(brightnessHz) => {
             changeReverb({ brightnessHz });
           }}
-        />
-      </fieldset>
-      <fieldset>
-        <legend>Output</legend>
-        <ParameterSlider
-          label="Treble cutoff"
-          parameter={EFFECT_PARAMETERS.treble.cutoffHz}
-          value={treble.cutoffHz}
-          onChange={(cutoffHz) => {
-            onChange({ ...settings, treble: { cutoffHz } });
+          onPoint={() => {
+            onPoint("brightness");
           }}
         />
-        <ParameterSlider
-          label="Volume"
-          parameter={EFFECT_PARAMETERS.outputGainDb}
-          value={settings.outputGainDb}
-          onChange={(outputGainDb) => {
-            onChange({ ...settings, outputGainDb });
-          }}
-        />
-      </fieldset>
-    </>
+      </div>
+    </div>
   );
 }

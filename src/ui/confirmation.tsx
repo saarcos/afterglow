@@ -14,7 +14,7 @@ export function Confirmation({
   return (
     <div className="confirmation" role="group" aria-label={question}>
       <p>{question}</p>
-      <button type="button" onClick={onConfirm}>
+      <button type="button" className="danger" onClick={onConfirm}>
         {confirmLabel}
       </button>
       <button type="button" autoFocus onClick={onCancel}>

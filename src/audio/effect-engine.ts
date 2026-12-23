@@ -1,6 +1,7 @@
 import { connectLimiter } from "@/audio/limiter";
 import { Reverb } from "@/audio/reverb";
-import { EFFECT_PARAMETERS, type EffectSettings } from "@/core/effect-settings";
+import type { EffectSettings } from "@/core/effect-settings";
+import { isTrebleOpen } from "@/core/tone-curve";
 
 const RAMP_TIME_CONSTANT = 0.015;
 const FLAT_LOWPASS_Q_DB = 20 * Math.log10(Math.SQRT1_2);
@@ -72,12 +73,11 @@ export class EffectEngine {
 
 function calculateLevels(context: BaseAudioContext, settings: EffectSettings) {
   const { bass, reverb, treble, outputGainDb } = settings;
-  const isTrebleOpen = treble.cutoffHz >= EFFECT_PARAMETERS.treble.cutoffHz.neutral;
   return {
     headroom: decibelsToGain(-bass.gainDb / 2),
     bassGainDb: bass.gainDb,
     bassFrequencyHz: bass.frequencyHz,
-    trebleCutoffHz: isTrebleOpen ? context.sampleRate / 2 : treble.cutoffHz,
+    trebleCutoffHz: isTrebleOpen(treble) ? context.sampleRate / 2 : treble.cutoffHz,
     dry: 1 - reverb.mix,
     wet: reverb.mix,
     output: decibelsToGain(outputGainDb),

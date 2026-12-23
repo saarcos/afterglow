@@ -34,7 +34,7 @@ The change is gradual, so at the chosen frequency itself only half of the boost 
 - *Tail*: how long it takes to fade. Now 2.8 seconds.
 - *Pre-delay*: the pause before the echo. It keeps the voice clear. Now 25 ms.
 - *Brightness*: how much treble the echo has. Less sounds warmer.
-- *Mix*: how much echo you hear compared to the direct sound. Now 35%.
+- *Mix*: how much echo you hear compared to the direct sound. Now 35%. In the popup it is the **Reverb** control.
 
 **Limiter.** If the sum of the effects goes past 1, the sound is cut off and breaks up. The limiter lowers the volume at the peaks. The *headroom* at the start lowers the signal a little so the limiter has less to do. The output volume comes before the limiter, so raising it cannot distort.
 
@@ -57,6 +57,15 @@ It only acts in the last half decibel before the maximum, so the Original preset
 
 **Changing the reverb live.** A volume can move little by little, but the reverb's tail is a finished recording and cannot be stretched while it plays. When its length, pre-delay or brightness changes, another reverb is built and *crossfaded*: one fades out while the other fades in. While that happens, only the latest requested value is remembered, so dragging a slider does not build a reverb for every step. The mix is just a volume, so it uses a normal ramp. See `src/audio/reverb.ts`.
 
+## The landscape in the popup
+
+The drawing at the top of the popup is a graph of the settings. It does not listen to the song.
+
+- **The horizon is a frequency response.** That is a graph of how much each frequency goes up or down, with the lowest sounds on the left and the highest on the right. **Bass** raises the hills on the left, **Below** says how far they reach and **Treble** lowers the land on the right. The line uses the same formulas as the filters in the engine. See `src/core/tone-curve.ts`.
+- **The sun is the speed.** It climbs as the song gets faster.
+- **The copies of the sun are the echo.** **Reverb** makes them stronger, **Tail** spreads them out, **Pre-delay** separates the first one from the sun and **Brightness** keeps them from shrinking. Their positions are chosen to be easy to read, not to scale. See `src/core/landscape.ts`.
+- **Volume** and **Keep original pitch** do not change the drawing.
+
 ## Chrome's rules
 
 - Audio can only start after a click or a key press. The shortcut does that job, and so does the switch in the popup: Chrome passes the click along with the message to the active tab. The other open tabs find out through the saved data, which carries no click. There the video keeps its normal sound and speed until the page itself is clicked. The exception is a video that Chrome already lets play aloud, because the same permission covers our audio. See `src/youtube/user-gesture.ts`.
@@ -78,7 +87,7 @@ Turn the effect on, choose **Slowed + reverb** in the popup, and move one contro
 |---|---|
 | **Speed** at 0.75x and then 1.25x | From very slow to nightcore |
 | **Keep original pitch** | Slower, but with the voice at its own pitch |
-| Reverb **Mix** at 10% and then 70% | From a small room to sounding far away |
-| Reverb **Tail** at 0.8 s and then 6 s | From a bedroom to a cathedral |
-| Bass **Boost** at 0 dB and then +12 dB | No bass boost, and too much of it |
-| **Treble cutoff** near 1,000 Hz | Music from the next room |
+| **Reverb** at 10% and then 70% | From a small room to sounding far away |
+| **Tail** at 0.8 s and then 6 s | From a bedroom to a cathedral |
+| **Bass** at 0 dB and then +12 dB | No bass boost, and too much of it |
+| **Treble** near 1 kHz | Music from the next room |

@@ -1,6 +1,6 @@
 # Afterglow
 
-A Chrome extension that applies audio effects to YouTube in real time. It is an early version: the popup has every control, but not its final design.
+A Chrome extension that applies audio effects to YouTube in real time. It is an early version, not published yet.
 
 ## Try it
 

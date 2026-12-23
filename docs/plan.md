@@ -15,7 +15,7 @@ Each ticket has its own thread, branch and pull request, as section 5 of `standa
 | T-06 | Popup with all the controls | T-05 | Done |
 | T-07 | Custom presets | T-06 | Done |
 | **Phase 4: design and publishing** | | | |
-| T-08 | Polished popup design | Phase 3 decision | Pending |
+| T-08 | Polished popup design | Phase 3 decision | Done |
 | T-09 | Chrome Web Store release | T-08 and the decision to publish | Pending |
 
 ```
@@ -118,11 +118,23 @@ Phase 3 does not wait for a decision: presets are easier to judge with the popup
 
 - **Achieves:** an extension that does not look improvised.
 - **Decision first:** Sebastián picks a visual direction from proposals before any code is written.
+- **Decisions (2026-12-23):**
+  - Matte graphite with a landscape across the top. The landscape is drawn from the settings, so it shows what each control does to someone who knows no audio.
+  - Horizontal sliders. Knobs were discarded because some were awkward to move.
+  - At night, with a moon, when the effect is off.
+  - The icon is a sun crossed by waves. Its sources are in `assets/`. The 16 px version has two waves instead of three, so they stay apart.
+- **Also:**
+  - The landscape shows the settings, not the song. It does not listen to the audio.
+  - Frequencies from 1,000 Hz up are written in kHz.
+  - Rename and Delete appear once, for the selected custom preset.
+  - A double click on a slider returns it to its neutral value.
+  - The popup is at most 600 px tall, the limit in Chrome. Custom presets scroll sideways.
+  - The font, Barlow Semi Condensed, is bundled in `public/fonts` with its license, because the extension does not use the network.
 
 ### T-09. Publishing
 
 - **Only if the decision is to publish.**
-- **Includes:** icon, texts, screenshots, privacy policy and store listing. Sebastián approves sending it for review.
+- **Includes:** texts, screenshots, privacy policy and store listing. Sebastián approves sending it for review.
 
 ## Later: web version
 
