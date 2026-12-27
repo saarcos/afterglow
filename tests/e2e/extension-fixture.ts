@@ -40,8 +40,10 @@ export const PLAYER_PAGE = `<!doctype html>
 </script>`;
 
 export const PLAYER_URL = "https://www.youtube.com/watch?v=test";
+const EXTENSION_PATH = resolve("dist");
+const PATH_ENCODING = process.platform === "win32" ? "utf16le" : "utf8";
 const EXTENSION_ID = createHash("sha256")
-  .update(resolve("dist"))
+  .update(EXTENSION_PATH, PATH_ENCODING)
   .digest("hex")
   .slice(0, 32)
   .replace(/./g, (digit) => String.fromCharCode(97 + parseInt(digit, 16)));
@@ -49,7 +51,10 @@ const EXTENSION_ID = createHash("sha256")
 export async function launchChrome(profile: string): Promise<BrowserContext> {
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium",
-    args: ["--disable-extensions-except=dist", "--load-extension=dist"],
+    args: [
+      `--disable-extensions-except=${EXTENSION_PATH}`,
+      `--load-extension=${EXTENSION_PATH}`,
+    ],
   });
   const wav = createToneWav();
   await context.route("https://www.youtube.com/**", (route) =>
