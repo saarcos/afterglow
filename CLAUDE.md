@@ -24,6 +24,8 @@ A Chrome extension that applies audio effects to YouTube in real time.
 | `npm run check` | Lint, types and unit tests. Must pass before closing a ticket |
 | `npm run test:e2e` | Tests the engine and the extension in Chromium. The first time, run `npx playwright install chromium` |
 
+Before closing a ticket, use the `verify-afterglow` skill. It drives the real extension and saves screenshots as proof.
+
 ## Most forgotten rules
 
 - Code has no comments, except for the cases in section 3 of the standards.
